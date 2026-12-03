@@ -1,0 +1,146 @@
+# Default values for the omada-controller chart.
+# See docs/ARCHITECTURE.md (Deployment shape) for the design rationale
+# behind these defaults.
+
+replicaCount: 1
+
+image:
+  # Production image path/registry, e.g. ghcr.io/jaturu/omada-controller
+  repository: ""
+  # A real, promoted vX.X.X.X (or beta-X.X.X.X) tag from release.yml.
+  # Never defaults to "latest", always pin an explicit tag.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# By default the image runs its bundled MongoDB, with the database on the
+# data volume. Set uriSecretRef to use an external MongoDB instead. A data
+# volume stays in the mode it first started in. See docs/ARCHITECTURE.md.
+mongodb:
+  external:
+    # Optional. Secret holding the full mongodb:// (or mongodb+srv://)
+    # connection URI, credentials embedded, under `key`.
+    uriSecretRef: {}
+    # uriSecretRef:
+    #   name: omada-mongodb-uri
+    #   key: uri
+
+  # Identifies this pod within the vendor's distributed-cluster mechanism.
+  # A single-node "cluster of one" against external Mongo is vendor-supported,
+  # see docs/ARCHITECTURE.md.
+  clusterNodeId: node1
+
+# Merged into the pod and container securityContext defaults in
+# templates/statefulset.yaml. Override single fields here rather than
+# replacing the whole block. The image runs as 508:508 only, the uid
+# existing Omada data is owned by, see docs/ARCHITECTURE.md.
+podSecurityContext: {}
+
+securityContext: {}
+
+service:
+  type: ClusterIP
+  # Named ports, matching image/entrypoint's env-var-driven port config.
+  # Override individual values to change what the app itself listens on.
+  # This section stays in sync automatically via the env vars templated in
+  # statefulset.yaml.
+  ports:
+    manageHttp: 8088
+    manageHttps: 8043
+    portalHttp: 8088
+    portalHttps: 8843
+    # Firmware download port for controller-pushed device upgrades. Not passed
+    # to the app: the vendor default is right on both lines (6.4 serves
+    # upgrades here, 6.3 its upgrade.es service), and forcing it on 6.3
+    # collides with that. Exposure only, keep it at the vendor's 8044.
+    upgradeHttps: 8044
+    appDiscovery: 27001
+    deviceDiscovery: 29810
+    deviceMonitor: 29817
+
+# Two independent host lists. Management UI and guest captive portal are
+# different logical services even though they're the same pod/Service, and
+# typically need different DNS names.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  tls: []
+  managementHosts: []
+  # managementHosts:
+  #   - host: omada.example.com
+  #     paths:
+  #       - path: /
+  #         pathType: Prefix
+  portalHosts: []
+
+persistence:
+  # "Really don't lose this" volume: DB, config, generated assets.
+  data:
+    enabled: true
+    size: 10Gi
+    storageClassName: ""
+    accessModes: [ReadWriteOnce]
+  # Lower-stakes volume.
+  logs:
+    enabled: true
+    size: 2Gi
+    storageClassName: ""
+    accessModes: [ReadWriteOnce]
+
+# Dual probe strategy rationale: docs/ARCHITECTURE.md.
+startupProbe:
+  enabled: true
+  failureThreshold: 30
+  periodSeconds: 10
+livenessProbe:
+  enabled: false
+readinessProbe:
+  enabled: true
+  periodSeconds: 10
+  failureThreshold: 3
+
+# Omada can take a minute to stop, then the bundled MongoDB stops after it.
+terminationGracePeriodSeconds: 120
+
+resources: {}
+# Always set explicitly in production. The bundled MongoDB sizes its cache
+# to about half the memory it sees, so set a memory limit, and optionally
+# MONGODB_CACHE_SIZE_GB through extraEnv. Heap size goes in _JAVA_OPTIONS
+# through extraEnv below.
+
+#   requests:
+#     cpu: 500m
+#     memory: 1Gi
+#   limits:
+#     memory: 2Gi
+
+# Extra JVM options, e.g. heap tuning via the JVM's own _JAVA_OPTIONS
+# (the entrypoint has no dedicated heap size variables).
+extraEnv: []
+# extraEnv:
+#   - name: _JAVA_OPTIONS
+#     value: "-Xms128m -Xmx512m"
+
+extraVolumes: []
+extraVolumeMounts: []
+initContainers: []
+
+# Arbitrary additional resources templated alongside this release (e.g. a
+# cert-manager Certificate) without forking the chart. Each entry is raw
+# YAML, rendered as-is.
+extraManifests: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+podAnnotations: {}

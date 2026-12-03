@@ -1,0 +1,113 @@
+# Minimal StatefulSet, mirroring the Helm chart's rendering. Runs the
+# image's bundled MongoDB, with the database on the data volume. The
+# external-mongodb overlay switches to an external one. The image runs as
+# 508 only, see docs/ARCHITECTURE.md.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: omada-controller
+  labels:
+    app.kubernetes.io/name: omada-controller
+spec:
+  replicas: 1
+  serviceName: omada-controller
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: omada-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: omada-controller
+    spec:
+      serviceAccountName: omada-controller
+      # fsGroup makes the data and logs volumes writable by 508.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 508
+        runAsGroup: 508
+        fsGroup: 508
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: omada-controller
+          # Set to a real, promoted vX.X.X.X (or beta-X.X.X.X) tag. Never
+          # "latest", always pin an explicit tag.
+          image: CHANGEME/omada-controller:CHANGEME
+          imagePullPolicy: IfNotPresent
+          # Non-root, no capabilities, no shell in the image.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: OMADA_CLUSTER_NODE_ID
+              value: node1
+            - name: MANAGE_HTTP_PORT
+              value: "8088"
+            - name: MANAGE_HTTPS_PORT
+              value: "8043"
+            - name: PORTAL_HTTP_PORT
+              value: "8088"
+            - name: PORTAL_HTTPS_PORT
+              value: "8843"
+          # Portal HTTP shares 8088 with management, so it has no port entry
+          # of its own. 8044 is the vendor's firmware upgrade port, left at
+          # its default: see helm/omada-controller/values.yaml.
+          ports:
+            - name: manage-http
+              containerPort: 8088
+            - name: manage-https
+              containerPort: 8043
+            - name: portal-https
+              containerPort: 8843
+            - name: upgrade-https
+              containerPort: 8044
+            - name: app-discovery
+              containerPort: 27001
+              protocol: UDP
+            - name: device-discover
+              containerPort: 29810
+              protocol: UDP
+            - name: device-monitor
+              containerPort: 29817
+          # Generous startup allowance: first-run DB initialization is
+          # slow. Readiness without liveness is deliberate (avoids
+          # restart-looping a slow-but-healthy instance). See
+          # docs/ARCHITECTURE.md.
+          startupProbe:
+            httpGet:
+              path: /
+              port: 8043
+              scheme: HTTPS
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8043
+              scheme: HTTPS
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /opt/tplink/EAPController/data
+            - name: logs
+              mountPath: /opt/tplink/EAPController/logs
+      # Omada takes up to a minute to stop, then the bundled mongod.
+      terminationGracePeriodSeconds: 120
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 10Gi
+    - metadata:
+        name: logs
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 2Gi

@@ -1,0 +1,14 @@
+# Runs the controller against an external MongoDB instead of the bundled one.
+# Create the omada-mongodb-uri Secret first, see secret.example.yaml.
+# k8s/mongo is an optional single-node MongoDB for this.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  - path: mongodb-uri-patch.yaml
+    target:
+      kind: StatefulSet
+      name: omada-controller

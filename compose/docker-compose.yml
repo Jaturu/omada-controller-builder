@@ -1,0 +1,61 @@
+# Example Compose file (secondary artifact). Runs the image's bundled
+# MongoDB, with the database on the data volume. For an external MongoDB,
+# use docker-compose-external.yml.
+
+# Host networking is the default: an adopted device must reach the
+# controller's real host IP, not a bridge IP. For bridge mode, use the
+# ports: block below and set each device's Inform URL to the host IP.
+
+# The image runs as the omada user (508) only, with no extra capability and
+# no shell. See docs/ARCHITECTURE.md.
+services:
+  omada-controller:
+    image: CHANGEME_IMAGE  # fill with compose/configure.sh
+    network_mode: host
+    # ports:  # bridge-mode alternative (see header); set device Inform URL to host IP
+    #   - "8043:8043"    # management HTTPS
+    #   - "8088:8088"    # management/portal HTTP
+    #   - "8843:8843"    # portal HTTPS
+    #   - "8044:8044"    # firmware download for controller-pushed upgrades
+
+    #   - "27001:27001/udp"   # device discovery
+    #   - "29810:29810/udp"   # device discovery
+    #   - "29817:29817"       # adoption / management
+    user: "508:508"  # the image default, kept explicit
+    environment:
+      OMADA_CLUSTER_NODE_ID: node1
+      MANAGE_HTTP_PORT: "8088"
+      MANAGE_HTTPS_PORT: "8043"
+      PORTAL_HTTP_PORT: "8088"
+      PORTAL_HTTPS_PORT: "8843"
+    volumes:
+      # Critical data (database, config, generated assets). Bind mount or a named
+      # volume, never anonymous.
+      - omada-data:/opt/tplink/EAPController/data
+      - omada-logs:/opt/tplink/EAPController/logs
+      # BYO-TLS (reserved, not yet implemented in the entrypoint): mount
+      # tls.crt/tls.key like a k8s TLS Secret.
+      # - ./cert:/cert:ro
+
+    # Liveness: the management HTTPS port serves the login page once up.
+    # start_period is generous, first boot (DB init, asset extract) is slow.
+    healthcheck:
+      test: ["CMD", "/usr/bin/omada-entrypoint", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    # Omada takes up to a minute to stop, then the bundled MongoDB.
+    stop_grace_period: 120s
+    # MongoDB sizes its cache to about half the memory it sees. Cap both,
+    # with MONGODB_CACHE_SIZE_GB under environment: for the cache.
+    # mem_limit: 2g
+    ulimits:  # cheap insurance against fd exhaustion under load
+      nofile:
+        soft: 4096
+        hard: 8192
+    restart: unless-stopped
+
+volumes:
+  omada-data:
+  omada-logs:

@@ -1,0 +1,59 @@
+{{- if .Values.ingress.enabled -}}
+{{/*
+Two independent host lists. The management UI and the guest captive
+portal are different logical services even though they're the same
+Service, and typically need different DNS hostnames. Management traffic
+routes to the manage-http Service port, portal traffic to portal-http, or to
+manage-http when both share a port number (the vendor default, 8088)
+(ingress-nginx and most controllers terminate external TLS and proxy HTTP
+internally by default, add a backend-protocol annotation via
+.Values.ingress.annotations if you need HTTPS passthrough instead).
+*/}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "omada-controller.fullname" . }}
+  labels:
+    {{- include "omada-controller.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.managementHosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ include "omada-controller.fullname" $ }}
+                port:
+                  name: manage-http
+          {{- end }}
+    {{- end }}
+    {{- range .Values.ingress.portalHosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ include "omada-controller.fullname" $ }}
+                port:
+                  name: {{ ternary "portal-http" "manage-http" (ne (int $.Values.service.ports.portalHttp) (int $.Values.service.ports.manageHttp)) }}
+          {{- end }}
+    {{- end }}
+{{- end -}}

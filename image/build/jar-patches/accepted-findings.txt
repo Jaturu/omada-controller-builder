@@ -1,0 +1,4 @@
+# Advisories the patched line may have and the vendor image lacks. Each is a
+# reviewed trade-off, see docs/VULNERABILITIES.md. Recheck at every vendor
+# release, and remove an entry once the pinned release no longer has it.
+CVE-2026-133325  Tomcat 10.1.62 and 11.0.28 to 11.0.29, every release that fixes 2 Critical and 6 High in 10.1.61 and 11.0.27

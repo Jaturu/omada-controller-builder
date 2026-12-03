@@ -1,0 +1,12 @@
+# Read-only v2 endpoints for parity capture. {site} resolves to the first
+# site id from the fixture. Lines starting with # are skipped.
+api/info
+api/v2/users/current
+api/v2/sites?currentPage=1&currentPageSize=10
+api/v2/sites/{site}/devices
+api/v2/sites/{site}/setting
+api/v2/sites/{site}/setting/lan/networks?currentPage=1&currentPageSize=10
+api/v2/maintenance/controllerStatus
+api/v2/controller/setting
+api/v2/users?currentPage=1&currentPageSize=10
+api/v2/roles

@@ -1,0 +1,9 @@
+# Adds MONGODB_URI from the omada-mongodb-uri Secret to the base container.
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: MONGODB_URI
+    valueFrom:
+      secretKeyRef:
+        name: omada-mongodb-uri
+        key: uri

@@ -1,0 +1,32 @@
+package:
+  name: omada-entrypoint
+  # wolfi/build.sh writes this project's VERSION here.
+  version: "0.1.0"
+  epoch: 0
+  description: Prepares the Omada data volume and execs the JVM, no shell needed
+  copyright:
+    - license: Apache-2.0
+
+environment:
+  contents:
+    repositories:
+      - https://packages.wolfi.dev/os
+    keyring:
+      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    packages:
+      - busybox
+      - ca-certificates-bundle
+      - go
+  environment:
+    CGO_ENABLED: "0"
+
+pipeline:
+  - runs: |
+      cd image/entrypoint
+      go test ./...
+      go build -trimpath -ldflags "-s -w" -o "${{targets.destdir}}/usr/bin/omada-entrypoint" .
+
+test:
+  pipeline:
+    - runs: |
+        omada-entrypoint 2>&1 | grep -q 'running as root'

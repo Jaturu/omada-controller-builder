@@ -1,0 +1,38 @@
+# Two independent host lists: management UI and guest captive portal are
+# different logical services even though they share the same Service. See
+# Replace hostnames before applying.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: omada-controller
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-example
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - omada.example.com
+        - portal.example.com
+      secretName: omada-controller-tls
+  rules:
+    - host: omada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: omada-controller
+                port:
+                  name: manage-http
+    - host: portal.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: omada-controller
+                port:
+                  # Portal HTTP shares 8088 with management, see base/service.yaml.
+                  name: manage-http

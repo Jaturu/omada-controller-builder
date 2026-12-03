@@ -1,0 +1,87 @@
+# Jar replacements for the -patched image line, Omada 6.4.x, tiers 1 and 2. See
+# docs/VULNERABILITIES.md for what qualifies. Generate entries with
+# scripts/jar-patch-line.sh, never by hand.
+# Fields: group-path artifact classifier(- if none) from to sha256
+
+# Tomcat 11.0, embedded HTTP server behind the UI and portal
+org/apache/tomcat tomcat-annotations-api - 11.0.22 11.0.29 9271ec566115f35ef84649f31f45704e1e7b4b94da74a59d0780d1faa4668379
+org/apache/tomcat/embed tomcat-embed-core - 11.0.22 11.0.29 45302cad046c8b8c51ba80b34f2a01d1c75a66792587c3ac5e8fda9ff8abf837
+org/apache/tomcat/embed tomcat-embed-el - 11.0.22 11.0.29 7d0dcc2b9720333e459209426fb23f135d63dbfc3afc8918801b70549503ee3c
+org/apache/tomcat/embed tomcat-embed-jasper - 11.0.22 11.0.29 230b98b0f56fcebc8e4a848a47beb1bb7e0c296d4c56ef3d1aa9fced9018d7e6
+org/apache/tomcat/embed tomcat-embed-websocket - 11.0.22 11.0.29 ed88cd7a77ff5ab5baeee57eb804bb39c433c79ebf636b2e185facd42280d6f0
+
+# Netty 4.1, the whole set moves together
+io/netty netty-all - 4.1.133.Final 4.1.141.Final f8422fcc2df168ca690ec6ef50e1f63abc54b9f0be0bf6e105f00259b4a7dc2f
+io/netty netty-buffer - 4.1.133.Final 4.1.141.Final 1d9fbe43dd93c5a447ec13a9f877cfdaac17dc1da947b87439cb7d8ffbd731e3
+io/netty netty-codec - 4.1.133.Final 4.1.141.Final a4e8bcd07e74ce3300ec18af52d1c4aa46b5a33ae25a6fe9ae281f812cb131b0
+io/netty netty-codec-dns - 4.1.133.Final 4.1.141.Final 6f23a67d8a61cc889523911fbc86cc87dcd7b493bf509cea6d7ae209ce1c4ee6
+io/netty netty-codec-haproxy - 4.1.133.Final 4.1.141.Final 3fbc72dffdd29ccc5c9836a2c72d5a88f94344f65d9e9e0754fe1f6304f37fc4
+io/netty netty-codec-http - 4.1.133.Final 4.1.141.Final 2be71653e7a0214978282d95c3b41781a4386f3119ace935c9eeb52a7260812b
+io/netty netty-codec-http2 - 4.1.133.Final 4.1.141.Final 7159b84c9002402c23a04d6ba6a4592759a5e3ad0be9527e1c1185bc2fdf7b9b
+io/netty netty-codec-memcache - 4.1.133.Final 4.1.141.Final 72e7b97faeada53008a89353c87c1e820fb48fbd3963f7c194728fe279bbdcbc
+io/netty netty-codec-mqtt - 4.1.133.Final 4.1.141.Final 246684ba0a92cd93c4de9563b15b0ce9bddd07ed03897af12d53e85d87b99f6e
+io/netty netty-codec-redis - 4.1.133.Final 4.1.141.Final f1f2399abf4cd9432f28463087c2bcc8091324840724ff984cb9292cca475fd5
+io/netty netty-codec-smtp - 4.1.133.Final 4.1.141.Final 942e66355850a231bc4ab7ccfae62fa7b90bb3c4886ecd26130617c740322034
+io/netty netty-codec-socks - 4.1.133.Final 4.1.141.Final 8f209c1c4c9c9a103d36affbc299929b7193d0b1ad07d7e1a641ee69263edd76
+io/netty netty-codec-stomp - 4.1.133.Final 4.1.141.Final 08f343748d66e66920eb218cbc19b1a7b97ac9f67ba5654f3b05b41b27ebe252
+io/netty netty-codec-xml - 4.1.133.Final 4.1.141.Final 31f5980b5fd4196620cdf6a22519e9bb9a7d8707f9ed3fd0c9eb2d4f9a1e9874
+io/netty netty-common - 4.1.133.Final 4.1.141.Final 27ea9204a986e08cec79ba7bedb7e9c486efdd524323d519f6ed32f7a556e3aa
+io/netty netty-handler - 4.1.133.Final 4.1.141.Final 7074ebb3e72dad0ed9fecb6ebb3f85537d263429d7812dabf5bc9bfecfe38b1b
+io/netty netty-handler-proxy - 4.1.133.Final 4.1.141.Final 4881971e3fdd3217af69e7bf7fa087bf3248e83ab6f10d27e96935f0687cb16b
+io/netty netty-handler-ssl-ocsp - 4.1.133.Final 4.1.141.Final 99d95d116c026b2c98ec8deb2a260f7a5542331f8d9596f4dfdf35c944639d8e
+io/netty netty-resolver - 4.1.133.Final 4.1.141.Final 22b830f044f9c3431d18eae317036cab097ccc75f8f498673d9dc32e84226b86
+io/netty netty-resolver-dns - 4.1.133.Final 4.1.141.Final 9bc2b8c188746364c627e92a434db3cb2f0a2974227430f698954e17e523b798
+io/netty netty-resolver-dns-classes-macos - 4.1.133.Final 4.1.141.Final b4cefc672eec141afc1ed18d0a5eb68b0cec24c4349131b62d9f57aa5629ca1f
+io/netty netty-resolver-dns-native-macos osx-aarch_64 4.1.133.Final 4.1.141.Final ceceb19d011c93b4a2f7f6d3424659985a362ce18caaff5a1940a5b0b972831b
+io/netty netty-resolver-dns-native-macos osx-x86_64 4.1.133.Final 4.1.141.Final 4ea5ecf9301d17849d11f225ce8070281379824a7f15ae0f4d6d129051a8c6c3
+io/netty netty-transport - 4.1.133.Final 4.1.141.Final f25fec715e9d3a423df9086f5813b4b86aba53798031cb7ebac80d09188ea5cd
+io/netty netty-transport-classes-epoll - 4.1.133.Final 4.1.141.Final 4a179cb26c6bdd0b6daacea3fdfcbfb9fd4b23ef2da57b2cccbd65f7b76e3188
+io/netty netty-transport-classes-kqueue - 4.1.133.Final 4.1.141.Final 12b1dbb652157a77c0059c4120cc6ed0c7bd113d6a254bf17914710767fcc67c
+io/netty netty-transport-native-epoll linux-aarch_64 4.1.133.Final 4.1.141.Final 68d265be8f10b6c07d8ea18002810a0e3792e7076846b89e778b2e55cd3413ce
+io/netty netty-transport-native-epoll linux-riscv64 4.1.133.Final 4.1.141.Final ee3dfdb248bafb6d3bae8920df29fa84337dfb4d6bf032fa960b46ce73d1e4ae
+io/netty netty-transport-native-epoll linux-x86_64 4.1.133.Final 4.1.141.Final cc15ad235cebbeb80bf0f318463cd1076dbca7421499e04170974da46a37093d
+io/netty netty-transport-native-kqueue osx-aarch_64 4.1.133.Final 4.1.141.Final 38e5927f5d24185ae604593ea4f4090cfe0fe76733b14f9adf1afb2b6110ef41
+io/netty netty-transport-native-kqueue osx-x86_64 4.1.133.Final 4.1.141.Final 3d659deb5c154c82a6aeef6002ed080b6105cbaf3c4c931d3f532fab350bf799
+io/netty netty-transport-native-unix-common - 4.1.133.Final 4.1.141.Final eb0c6fd8134ab04d4abfe9aced91ded318473322ffcefe415b76680c4e8bee02
+io/netty netty-transport-rxtx - 4.1.133.Final 4.1.141.Final 38496cbf7da127d3a0b118a5c6ffa9ad4bc83eb645dfffacb2ce3f5d3b37d224
+io/netty netty-transport-sctp - 4.1.133.Final 4.1.141.Final b8d5c6b5d54d46db23eca182b05d12661febda970a125a9bf16a696cac3cadc7
+io/netty netty-transport-udt - 4.1.133.Final 4.1.141.Final cc9b3f1bd0e158097a67a84739b2c1d48cf1597ea116a5c2e5412bd5569b97e9
+
+# Spring Framework 7.0
+org/springframework spring-aop - 7.0.8 7.0.11 28d59e3ae4a1ee80732afec263e5d8f491e7afd3e4a99afeadba01ff912dc211
+org/springframework spring-beans - 7.0.8 7.0.11 3e9e2d03bae9f4b728e776ce08e5a17dcdf88cf6b1dcd0ce2a9ecd98f36bac68
+org/springframework spring-context - 7.0.8 7.0.11 23a1e8889b4e17acdac8b56011abe6bb760e5450fe6e2e6954cbeca7d1a2a09d
+org/springframework spring-context-indexer - 7.0.8 7.0.11 0dde7b57135a047b58d0567c5bcd523110bac93cc60dbd4a93c49a39f54aaba0
+org/springframework spring-context-support - 7.0.8 7.0.11 1f90b277714498f4178613f4aa929bd90d240571bce5f01746610a01bde3a07a
+org/springframework spring-core - 7.0.8 7.0.11 0a062b6d1a31b75edb016f79ddb0c70387aa3b5331de0a3b768a70ed3e3aaf26
+org/springframework spring-expression - 7.0.8 7.0.11 a01dcd8612b8312bcc11eddfa55c0ef8f099b3e85604797d426cfd1d226eb9bc
+org/springframework spring-messaging - 7.0.8 7.0.11 b0ba253ba0711194ea72bf036c9ad6fc0e9841089e30aed913915466cca290b2
+org/springframework spring-tx - 7.0.8 7.0.11 818670a3002427cbd3db1cf3c53a1e3b9635730547e178558a2fc13f5ab56d5f
+org/springframework spring-web - 7.0.8 7.0.11 04844c4992ea921b9da879fbdcab93de2936a69c89682d840c115d4a6bb45fb7
+org/springframework spring-webmvc - 7.0.8 7.0.11 9dea3c2a55aae6e7b340e1bf31e673418032c1cbd743876d7d5f948284fbfe81
+org/springframework spring-websocket - 7.0.8 7.0.11 db2a89e5f4ae0a5abf37f2fe6c94e6798d764afcec1f3a1d244634a198cc05e7
+
+# Jackson 2.21 and 3.1, patch releases
+com/fasterxml/jackson/core jackson-core - 2.21.4 2.21.8 604ef7765013daf5cde192e40bc4c8412c4ca93f4aaf7bf8e9a62fad1e1026bb
+com/fasterxml/jackson/core jackson-databind - 2.21.4 2.21.8 ad77f2285717e2f34c319d988b7c85783a47d0b33f33a501d1fcbf196e61bbaa
+com/fasterxml/jackson/dataformat jackson-dataformat-yaml - 2.21.4 2.21.8 b924025c47ea13da43ff2860b19ce5c18ecd14b8ec5cb7d03fc315f699935abe
+com/fasterxml/jackson/datatype jackson-datatype-jsr310 - 2.21.4 2.21.8 63a0854504aa90ed8f34f891aaa5259f9bd622bac115323559a38abdc1e81632
+tools/jackson/core jackson-core - 3.1.4 3.1.8 762caa009970e8c35527fcc2cfbde50afed0d6a195ee4a7fac22d80fea72c471
+tools/jackson/core jackson-databind - 3.1.4 3.1.8 2e7583c96f3eaf11591a727c75278b25a0f1227d29a7c5e8306f252f441bfb58
+
+# Apache HttpCore 5.4
+org/apache/httpcomponents/core5 httpcore5 - 5.4.2 5.4.4 b08e3c3a440fec2029e89980134c7c787dd6796454641ad1eafb81478d7e8b0b
+org/apache/httpcomponents/core5 httpcore5-h2 - 5.4.2 5.4.4 9a61441889f9b222ce99581977cc549b4dfca7ac9d2841582c1e57a31fa65b48
+
+# FreeMarker, template engine, patch release (found by Trivy)
+org/freemarker freemarker - 2.3.34 2.3.35 0fac87dddd78f1223139e8ef88e819c7f483c0a3835cdf5982ad5e4576d1d896
+
+# --- Tier 2: minor-version moves, approved 2026-11-22 ---
+
+# Bouncy Castle, TLS and crypto: moves as one set
+org/bouncycastle bcprov-jdk18on - 1.84 1.87 12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa
+org/bouncycastle bcpkix-jdk18on - 1.84 1.87 a44be2660d72ed88673372b8cc2d53a25a5aaf27122fb803ed93f07147536aa1
+org/bouncycastle bcutil-jdk18on - 1.84 1.87 af46dd381553fdc466cd0c18f8bf2144c7dbcb7337eee3e16cab15e96613ddf0
+
+# lz4-java 1.10 to 1.11
+at/yawk/lz4 lz4-java - 1.10.3 1.11.4 58c8e0b813960d2a248e050c353baea73139b48a2ffc55382d42c69707e17325

@@ -1,0 +1,36 @@
+omada-controller-builder
+Copyright 2026 Jaturu
+
+This product includes software developed as part of the omada-controller-builder
+project, licensed under the Apache License, Version 2.0. See LICENSE.
+
+
+Third-party software in the built images
+----------------------------------------
+
+The Apache License in this repository covers this project's own packaging code
+only: the melange and apko recipes, the build and entrypoint scripts, the Helm chart, the
+Kubernetes and Compose manifests, and the supporting tooling and tests.
+
+Container images produced by this project embed TP-Link's Omada SDN Controller.
+That software is proprietary to TP-Link, is downloaded from TP-Link's own
+distribution at build time, and is not redistributed as part of this source
+repository. It is not covered by the Apache License, and its use is governed by
+TP-Link's own terms. Anyone distributing images built from this project is
+redistributing that vendor software and is responsible for complying with those
+terms.
+
+Built images also contain packages from the Wolfi repositories, a Java
+runtime, and the Java libraries bundled inside the vendor's own package,
+each under its own license. A CycloneDX SBOM published with every release
+enumerates them.
+
+
+Trademarks
+----------
+
+TP-Link and Omada are trademarks of TP-Link. This project is an independent,
+community-built packaging effort. It is not affiliated with, authorized by,
+sponsored by, or endorsed by TP-Link. Those names are used only to identify the
+software this project packages, which the Apache License permits as reasonable
+and customary use in describing the origin of a work.

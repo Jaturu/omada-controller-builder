@@ -1,0 +1,101 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.kubeconfig
+kubeconfig
+secrets/
+.private/
+
+# Build output
+/build/
+dist/
+out/
+tmp/
+temp/
+.cache/
+
+# Debian packaging output
+*.deb
+*.ddeb
+*.changes
+*.buildinfo
+*.upload
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+*.dsc
+*.orig.tar.*
+*.debian.tar.*
+debian/files
+debian/*.substvars
+debian/*.debhelper
+debian/.debhelper/
+debian/tmp/
+debian/*/
+
+# Helm packaging output
+*.tgz
+charts/*.tgz
+.helm/
+helm-output/
+
+# Kubernetes generated output
+manifests/generated/
+k8s/generated/
+rendered/
+*.rendered.yaml
+
+# Container/build tooling
+.docker/
+docker-build/
+container-output/
+*.oci
+*.tar
+
+# SBOM / signing / release generated artifacts
+*.sbom.json
+*.spdx.json
+*.intoto.jsonl
+checksums.txt
+SHA256SUMS
+cosign.key
+cosign.password
+
+# Language/tool caches
+node_modules/
+coverage/
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# Local runner state
+.act/
+.github/actions/cache/
+
+# Local assistant/editor state
+.claude/
+.coverage
+claude_resume.txt
+
+# Local Claude Code guidance, kept out of the repo
+CLAUDE.md
+wolfi/out/

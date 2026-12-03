@@ -1,0 +1,17 @@
+# Reviewed exceptions for the -patched lines: fixable findings no jar swap fixes.
+# Re-derive from a fresh scan whenever a jar list changes.
+# See docs/VULNERABILITIES.md.
+ignore:
+  - fix-state: "wont-fix"
+
+  - vulnerability: GHSA-78wr-2p64-hpwj
+    reason: "commons-io 2.8.0 embedded inside velocity-engine-core 2.3, no jar to swap."
+
+  - vulnerability: GHSA-xxph-c9ww-hj94
+    reason: "guava 32 to 33 is a major version move, not swapped."
+
+  - vulnerability: GHSA-x96m-rh44-vgv8
+    reason: "shiro-core, 6.3 only: the fix is Shiro 2, which TP-Link's code cannot run on (NoSuchMethodError at startup). Needs a vendor release."
+
+  - vulnerability: CVE-2026-133325
+    reason: "Tomcat 10.1.62 and 11.0.29: no release fixes the older advisories without this one. Recheck at every vendor release."

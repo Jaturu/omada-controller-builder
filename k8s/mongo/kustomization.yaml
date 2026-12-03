@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - statefulset.yaml
+  - service.yaml
+  # The omada-mongodb-credentials Secret is deliberately not listed here.
+  # Create it separately with the one-liner in README.md so a generated
+  # password is never committed.

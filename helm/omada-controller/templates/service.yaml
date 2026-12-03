@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "omada-controller.fullname" . }}
+  labels:
+    {{- include "omada-controller.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "omada-controller.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: manage-http
+      port: {{ .Values.service.ports.manageHttp }}
+      targetPort: manage-http
+    - name: manage-https
+      port: {{ .Values.service.ports.manageHttps }}
+      targetPort: manage-https
+    {{- /* The API server rejects two Service ports with the same number, and
+    the vendor default shares 8088 between management and portal HTTP. */}}
+    {{- if ne (int .Values.service.ports.portalHttp) (int .Values.service.ports.manageHttp) }}
+    - name: portal-http
+      port: {{ .Values.service.ports.portalHttp }}
+      targetPort: portal-http
+    {{- end }}
+    - name: portal-https
+      port: {{ .Values.service.ports.portalHttps }}
+      targetPort: portal-https
+    - name: upgrade-https
+      port: {{ .Values.service.ports.upgradeHttps }}
+      targetPort: upgrade-https
+    - name: app-discovery
+      port: {{ .Values.service.ports.appDiscovery }}
+      targetPort: app-discovery
+      protocol: UDP
+    - name: device-discover
+      port: {{ .Values.service.ports.deviceDiscovery }}
+      targetPort: device-discover
+      protocol: UDP
+    - name: device-monitor
+      port: {{ .Values.service.ports.deviceMonitor }}
+      targetPort: device-monitor

@@ -1,0 +1,10 @@
+# Grype config for the vendor line. That line ships TP-Link's software
+# unmodified, so findings in its bundled jars are reported in the release
+# notes and never gate: only TP-Link can fix them there, and the -patched
+# lines exist for that. The Wolfi base, which this project controls, still
+# gates. See docs/VULNERABILITIES.md.
+ignore:
+  - fix-state: "wont-fix"
+  - package:
+      type: java-archive
+    reason: "Bundled by TP-Link and shipped as is. Reported, not gated. See the -patched tag."

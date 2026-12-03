@@ -1,0 +1,1069 @@
+name: release
+
+# One multi-arch build pushed by digest, scanned per platform, tagged only on
+# release. Main pushes and the scheduled discover run publish. Other branches
+# and dispatch build and scan but never tag.
+# RENAMING THIS FILE BREAKS SIGNATURE VERIFICATION: the certificate binds
+# this path and ref, and consumers pin the result. See docs/ARCHITECTURE.md.
+on:
+  # A few hours after the crawler publishes its weekly catalog.
+  schedule:
+    - cron: "22 11 * * 3"
+      timezone: "America/New_York"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pin_version:
+        description: Build exactly this vendor version instead of the latest stable
+        required: false
+      pin_kind:
+        description: "Release kind for pin_version: stable or pre-release"
+        required: false
+        default: stable
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never cancel a release mid-flight. Elsewhere the newest run wins.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  IMAGE: ghcr.io/jaturu/omada-controller
+  # Trivy and Grype with their databases baked in, rebuilt nightly. Not slim:
+  # it lacks the Java DB, and Trivy refuses to scan the vendor jars without it.
+  SCANNERS_IMAGE: ghcr.io/jaturu/scanners:latest
+  # 8.0.38-r0 from Jaturu/mongodb-wolfi-docker, the test database server.
+  MONGO_IMAGE: ghcr.io/jaturu/mongod@sha256:5731cb6a8bd27d6afa068543bd573f31714240adcc71a2b4bc0f38a65885365a
+  # mongosh 2.14.3-r0 and mongo-tools, for restoring the fixture.
+  MONGO_TOOLS: ghcr.io/jaturu/mongosh@sha256:ca977783b22ddd7242fbbe2144d96b681d4bd549c6cda1392e826dbb352de791
+
+  # The vendor ships no signed artifacts. This is the chain that replaces
+  # that: the crawler signs the catalog, omada-release-watch verifies it on
+  # load, and this workflow verifies omada-release-watch itself before
+  # trusting anything it prints. See docs/ARCHITECTURE.md.
+  ORW_IMAGE: docker.io/jaturu/omada-release-watch
+  ORW_IDENTITY: https://github.com/Jaturu/omada-release-watch/.github/workflows/image.yml@refs/heads/main
+  OIDC_ISSUER: https://token.actions.githubusercontent.com
+
+jobs:
+  # Resolves which vendor release to build and pins its bytes by hash.
+  resolve:
+    name: resolve vendor release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.rel.outputs.version }}
+      kind: ${{ steps.rel.outputs.kind }}
+      tag: ${{ steps.rel.outputs.tag }}
+      tgz_url: ${{ steps.rel.outputs.tgz_url }}
+      tgz_sha256: ${{ steps.rel.outputs.tgz_sha256 }}
+      publish: ${{ steps.mode.outputs.publish }}
+      action: ${{ steps.rel.outputs.action }}
+      source_tag: ${{ steps.rel.outputs.source_tag }}
+      platforms: ${{ steps.platforms.outputs.list }}
+      platform_matrix: ${{ steps.platforms.outputs.matrix }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The platform list lives here only. The build consumes the comma form
+      # and the scan matrix the JSON form, so adding an architecture is one
+      # edit rather than two that can silently drift apart.
+      - name: Platform list
+        id: platforms
+        env:
+          PLATFORMS: linux/amd64,linux/arm64
+        run: |
+          echo "list=${PLATFORMS}" >> "$GITHUB_OUTPUT"
+          matrix="$(printf '%s' "${PLATFORMS}" | jq -Rc 'split(",")')"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+          echo "Platforms: ${PLATFORMS}"
+
+      # One decision, read by every publishing step. Adding a trigger is a
+      # change here, not at each guarded step.
+      - name: Select pipeline mode
+        id: mode
+        run: |
+          case "${{ github.event_name }}:${{ github.ref }}" in
+            push:refs/heads/main|schedule:refs/heads/main) publish=true ;;
+            *) publish=false ;;
+          esac
+          echo "publish=${publish}" >> "$GITHUB_OUTPUT"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+        with:
+          cosign-release: v3.1.2
+
+      - name: Install crane
+        uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b  # v0.7
+        with:
+          version: v0.21.7
+
+      # Resolve to a digest first. Verifying a tag then running the tag
+      # leaves a window where the tag can move between the two.
+      - name: Verify omada-release-watch signature
+        id: orw
+        env:
+          ORW_TAG: ${{ vars.ORW_IMAGE_TAG || 'latest' }}
+        run: |
+          digest="$(crane digest "${ORW_IMAGE}:${ORW_TAG}")"
+          cosign verify \
+            --certificate-identity "${ORW_IDENTITY}" \
+            --certificate-oidc-issuer "${OIDC_ISSUER}" \
+            "${ORW_IMAGE}@${digest}" > /dev/null
+          echo "ref=${ORW_IMAGE}@${digest}" >> "$GITHUB_OUTPUT"
+          echo "Verified ${ORW_IMAGE}:${ORW_TAG} at ${digest}"
+
+      # A query, not a fetch. Catalog records already carry download_url and
+      # sha256, and --fetch would demand --kind and pull the tarball to no end.
+      # Stable and pre-release are queried apart: the vendor numbers its
+      # pre-release thread above stable, so one cross-kind latest never
+      # returns stable. The next step chooses between them.
+      - name: Resolve the vendor candidates
+        id: pick
+        env:
+          ORW_REF: ${{ steps.orw.outputs.ref }}
+          PIN_VERSION: ${{ github.event.inputs.pin_version }}
+          PIN_KIND: ${{ github.event.inputs.pin_kind || 'stable' }}
+        run: |
+          query() {
+            docker run --rm "${ORW_REF}" \
+              --refresh --verify true --latest "$@" \
+              --platform linux --package tgz --json
+          }
+
+          # Emits <slot>_version, _url and _sha for one kind, all empty when
+          # the catalog has none of that kind and none is required.
+          emit() {
+            slot="$1"; out="$2"; required="$3"
+
+            # No --allow-unverified is passed, and this refuses to trust the
+            # answer anyway if the catalog did not verify.
+            verification="$(printf '%s' "$out" | jq -r '.verification')"
+            if [ "${verification}" != "verified" ]; then
+              echo "catalog verification was ${verification}, refusing to build" >&2
+              exit 1
+            fi
+
+            count="$(printf '%s' "$out" | jq '.records | length')"
+            if [ "${count}" = "0" ] && [ "${required}" != "true" ]; then
+              echo "No ${slot} release in the catalog."
+              return
+            fi
+            if [ "${count}" != "1" ]; then
+              echo "expected exactly one ${slot} record, got ${count}" >&2
+              exit 1
+            fi
+
+            version="$(printf '%s' "$out" | jq -r '.records[0].version // empty')"
+            url="$(printf '%s' "$out" | jq -r '.records[0].download_url // empty')"
+            sha="$(printf '%s' "$out" | jq -r '.records[0].sha256 // empty')"
+            {
+              echo "${slot}_version=${version}"
+              echo "${slot}_url=${url}"
+              echo "${slot}_sha=${sha}"
+            } >> "$GITHUB_OUTPUT"
+            echo "${slot}: ${version}, sha256 ${sha:-missing}"
+          }
+
+          if [ -n "${PIN_VERSION}" ]; then
+            case "${PIN_KIND}" in pre-release) slot=beta ;; *) slot=stable ;; esac
+            emit "${slot}" "$(query --version-prefix "${PIN_VERSION}" --kind "${PIN_KIND}")" true
+          else
+            emit stable "$(query --kind stable)" true
+            emit beta "$(query --kind pre-release)" false
+          fi
+
+      # Stable first, pre-release only when stable needs nothing this run.
+      # <build> counts this project's own builds of a vendor version, so a
+      # recipe-only rebuild gets a fresh tag instead of colliding.
+      - name: Choose the release and compute its tag
+        id: rel
+        env:
+          STABLE_VERSION: ${{ steps.pick.outputs.stable_version }}
+          STABLE_URL: ${{ steps.pick.outputs.stable_url }}
+          STABLE_SHA: ${{ steps.pick.outputs.stable_sha }}
+          BETA_VERSION: ${{ steps.pick.outputs.beta_version }}
+          BETA_URL: ${{ steps.pick.outputs.beta_url }}
+          BETA_SHA: ${{ steps.pick.outputs.beta_sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          git fetch --tags --force >/dev/null 2>&1 || true
+
+          # Highest build number already tagged for prefix $1 and version $2.
+          highest() {
+            n=0
+            for t in $(git tag -l "$1$2-*"); do
+              s="${t#"$1$2"-}"
+              case "$s" in ''|*[!0-9]*) continue;; esac
+              [ "$s" -gt "$n" ] && n="$s"
+            done
+            printf '%s' "$n"
+          }
+
+          # A missing hash means the catalog had none to give. Building anyway
+          # would download whatever the URL serves today, unverified.
+          choose() {
+            kind="$1"; version="$2"; url="$3"; sha="$4"
+            if [ -z "${sha}" ]; then
+              echo "resolver returned no sha for ${version} (${kind})" >&2
+              exit 1
+            fi
+          }
+
+          version=""; kind=""; url=""; sha=""
+          action=skip; source_tag=""; tag=""
+
+          # Discover only acts on something new. A main push or a dispatch
+          # always builds: landing on main is itself the build signal.
+          if [ -n "${STABLE_VERSION}" ]; then
+            built="$(highest v "${STABLE_VERSION}")"
+            as_beta="$(highest beta- "${STABLE_VERSION}")"
+            if [ "${EVENT}" != "schedule" ]; then
+              choose stable "${STABLE_VERSION}" "${STABLE_URL}" "${STABLE_SHA}"
+              action=build
+            elif [ "${built}" -gt 0 ]; then
+              echo "${STABLE_VERSION} (stable) already built as v${STABLE_VERSION}-${built}."
+            elif [ "${as_beta}" -gt 0 ]; then
+              # Same vendor artifact, already built and signed as a beta.
+              choose stable "${STABLE_VERSION}" "${STABLE_URL}" "${STABLE_SHA}"
+              action=retag
+              source_tag="beta-${STABLE_VERSION}-${as_beta}"
+              echo "${STABLE_VERSION} went stable. Promoting ${source_tag}."
+            else
+              choose stable "${STABLE_VERSION}" "${STABLE_URL}" "${STABLE_SHA}"
+              action=build
+            fi
+          fi
+
+          # A pre-release without a hash is skipped, not fatal: the catalog
+          # may hash it later, and a stable build must never wait on it.
+          if [ "${action}" = "skip" ] && [ -n "${BETA_VERSION}" ]; then
+            built="$(highest beta- "${BETA_VERSION}")"
+            if [ "${EVENT}" != "schedule" ]; then
+              choose pre-release "${BETA_VERSION}" "${BETA_URL}" "${BETA_SHA}"
+              action=build
+            elif [ "${built}" -gt 0 ]; then
+              echo "${BETA_VERSION} (pre-release) already built as beta-${BETA_VERSION}-${built}."
+            elif [ -z "${BETA_SHA}" ]; then
+              echo "${BETA_VERSION} (pre-release) has no checksum in the catalog yet, skipping."
+            else
+              choose pre-release "${BETA_VERSION}" "${BETA_URL}" "${BETA_SHA}"
+              action=build
+            fi
+          fi
+
+          if [ "${action}" != "skip" ]; then
+            case "${kind}" in pre-release) prefix=beta- ;; *) prefix=v ;; esac
+            tag="${prefix}${version}-$(( $(highest "${prefix}" "${version}") + 1 ))"
+          fi
+
+          {
+            echo "version=${version}"
+            echo "kind=${kind}"
+            echo "tgz_url=${url}"
+            echo "tgz_sha256=${sha}"
+            echo "tag=${tag}"
+            echo "action=${action}"
+            echo "source_tag=${source_tag}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Action: ${action}, ${version:-nothing} (${kind:-no kind}), tag ${tag:-none}"
+
+  # The Omada and entrypoint apks, built natively on each architecture with melange.
+  # The signing key is made in the job and never leaves it: these apks are an
+  # input to the image build, never published. See wolfi/build.sh.
+  apks:
+    name: apks ${{ matrix.arch }}
+    needs: resolve
+    if: needs.resolve.outputs.action == 'build'
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # The recipe fetches the tarball and checks it against this sha256.
+      - name: Build the apks
+        env:
+          OMADA_VERSION: ${{ needs.resolve.outputs.version }}
+          OMADA_TGZ_URL: ${{ needs.resolve.outputs.tgz_url }}
+          OMADA_TGZ_SHA256: ${{ needs.resolve.outputs.tgz_sha256 }}
+        run: wolfi/build.sh apks "${{ matrix.arch }}"
+
+      - name: Upload the apks and public key
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: apks-${{ matrix.arch }}
+          path: |
+            wolfi/out/packages/
+            wolfi/out/melange-*.rsa.pub
+          if-no-files-found: error
+          retention-days: 7
+
+  # One apko image per line, both architectures, from a lock file. apko pushes
+  # to a registry inside the job, then crane copies each index to GHCR
+  # by digest, untagged. A line whose jar swap failed is left out.
+  build:
+    name: build all lines
+    needs: [resolve, apks]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    services:
+      registry:
+        image: registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+        ports:
+          - 5000:5000
+    outputs:
+      digest_vendor: ${{ steps.images.outputs.digest_vendor }}
+      digest_patched: ${{ steps.images.outputs.digest_patched }}
+      lines: ${{ steps.built.outputs.lines }}
+      scan_matrix: ${{ steps.built.outputs.scan_matrix }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download the apks
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: apks-*
+          path: wolfi/out
+          merge-multiple: true
+
+      - name: GHCR login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install crane
+        uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b  # v0.7
+        with:
+          version: v0.21.7
+
+      - name: Build and push the images
+        id: images
+        env:
+          OMADA_VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          wolfi/build.sh publish x86_64,aarch64 localhost:5000/omada
+          for f in wolfi/out/*.digest; do
+            line="$(basename "$f" .digest)"
+            digest="$(cat "$f")"
+            crane copy "localhost:5000/omada@${digest}" "${IMAGE}@${digest}"
+            echo "digest_${line}=${digest}" >> "$GITHUB_OUTPUT"
+          done
+
+      # The lock files pin every Wolfi package, the record of what each image holds.
+      - name: Upload the lock files and SBOMs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: wolfi-locks
+          path: |
+            wolfi/out/*.lock.json
+            wolfi/out/*.apko.yaml
+            wolfi/out/sbom-*/
+          retention-days: 90
+
+      # Downstream matrices come from what actually built.
+      - name: List the built lines
+        id: built
+        env:
+          VENDOR: ${{ steps.images.outputs.digest_vendor }}
+          PATCHED: ${{ steps.images.outputs.digest_patched }}
+          PLATFORMS: ${{ needs.resolve.outputs.platform_matrix }}
+        run: |
+          [ -n "$VENDOR" ] || { echo "the vendor line did not build" >&2; exit 1; }
+          lines="$(jq -nc --arg v "$VENDOR" --arg p "$PATCHED"             '[["vendor",$v],["patched",$p]] | map(select(.[1] != "") | .[0])')"
+          matrix="$(jq -nc --argjson l "$lines" --argjson p "$PLATFORMS"             '[$l[] as $line | $p[] as $platform | {line: $line, platform: $platform}]')"
+          echo "lines=${lines}" >> "$GITHUB_OUTPUT"
+          echo "scan_matrix=${matrix}" >> "$GITHUB_OUTPUT"
+          for line in vendor patched; do
+            var="$(echo "$line" | tr '[:lower:]' '[:upper:]')"
+            echo "${line}: ${!var:-not built}"
+          done
+
+  # Boots each line on amd64 against a throwaway MongoDB. A jar swap that
+  # breaks the controller shows here as a start failure or a class-loading
+  # error, which no scanner would catch. See test/smoke/smoke.sh.
+  smoke:
+    name: smoke ${{ matrix.line }}
+    needs: [resolve, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        line: ${{ fromJSON(needs.build.outputs.lines) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: GHCR login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The fixture holds 6.2 data. 6.4 and later refuse data that never ran
+      # 6.3, so those start on an empty database instead.
+      - name: Smoke test
+        env:
+          DIGEST: ${{ needs.build.outputs[format('digest_{0}', matrix.line)] }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          LINE: ${{ matrix.line }}
+        run: |
+          docker pull --quiet --platform linux/amd64 "${IMAGE}@${DIGEST}"
+          fixture=""
+          case "$VERSION" in 6.[0-3].*) fixture=test/fixtures/omada-fixture-6.2.14.11.dump ;; esac
+          IMAGE="${IMAGE}@${DIGEST}" FIXTURE="$fixture" LOG="smoke-${LINE}.log" \
+            test/smoke/smoke.sh
+
+      # always(): the gate job reads one verdict per line, pass or fail.
+      - name: Record the verdict
+        if: always()
+        env:
+          LINE: ${{ matrix.line }}
+        run: |
+          mkdir -p verdicts
+          echo "${{ job.status }}" > "verdicts/smoke.${LINE}"
+
+      - name: Upload the verdict and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: smoke-${{ matrix.line }}
+          path: |
+            verdicts/
+            smoke-${{ matrix.line }}.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Setup wizard, login and a graceful restart on the bundled MongoDB, both
+  # platforms natively. Report only for now, the gate does not read it.
+  lifecycle:
+    name: lifecycle ${{ matrix.line }} ${{ matrix.arch }}
+    needs: [resolve, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        line: ${{ fromJSON(needs.build.outputs.lines) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: GHCR login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lifecycle test
+        env:
+          DIGEST: ${{ needs.build.outputs[format('digest_{0}', matrix.line)] }}
+          LOG: lifecycle-${{ matrix.line }}-${{ matrix.arch }}.log
+        run: IMAGE="${IMAGE}@${DIGEST}" MONGO_IMAGE=bundled test/smoke/lifecycle.sh
+
+      - name: Upload the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: lifecycle-${{ matrix.line }}-${{ matrix.arch }}
+          path: lifecycle-${{ matrix.line }}-${{ matrix.arch }}.log
+          retention-days: 7
+
+  # Per line and platform, by digest. vendor gates on fixable base findings,
+  # patched on all fixable High+ minus exceptions.
+  scan:
+    name: scan ${{ matrix.line }} ${{ matrix.platform }}
+    needs: [resolve, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build.outputs.scan_matrix) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      LINE: ${{ matrix.line }}
+      INDEX_DIGEST: ${{ needs.build.outputs[format('digest_{0}', matrix.line)] }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Derive platform slug
+        run: |
+          slug="${{ matrix.platform }}"
+          echo "SLUG=${slug//\//-}" >> "$GITHUB_ENV"
+
+      # crane, syft and trivy read the image from GHCR.
+      - name: GHCR login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install crane
+        uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b  # v0.7
+        with:
+          version: v0.21.7
+
+      # crane --platform picks this platform's manifest from the index.
+      - name: Resolve this platform's manifest digest
+        run: |
+          img="$(crane digest --platform "${{ matrix.platform }}" "${IMAGE}@${INDEX_DIGEST}")"
+          case "$img" in
+            sha256:*) ;;
+            *) echo "unexpected digest for ${{ matrix.platform }}: ${img}" >&2; exit 1;;
+          esac
+          echo "IMAGE_DIGEST=${img}" >> "$GITHUB_ENV"
+
+      # Pinned by digest for the rest of the job, so every scan uses one DB.
+      - name: Pull the scanners image
+        run: |
+          docker pull --quiet "$SCANNERS_IMAGE"
+          ref="$(docker inspect --format '{{index .RepoDigests 0}}' "$SCANNERS_IMAGE")"
+          echo "SCANNERS_REF=${ref}" >> "$GITHUB_ENV"
+          SCANNERS_REF="$ref" scripts/scan.sh sh -c 'trivy --version && grype version && syft version'
+
+      # Syft from the same pinned scanners image as Grype and Trivy, so one
+      # digest names every tool a release was checked with. Reads the image
+      # from the registry with the runner's docker login, via scan.sh.
+      - name: Generate SBOM
+        run: |
+          scripts/scan.sh syft "registry:${IMAGE}@${IMAGE_DIGEST}" --quiet \
+            --output "cyclonedx-json@1.5=sbom.cyclonedx.${SLUG}.json"
+
+      # The vendor line's config moves every bundled-jar match to
+      # ignoredMatches with its reason, so the report keeps them and the
+      # release notes list them, while only the base can fail the gate.
+      - name: Choose this line's scan policy
+        run: |
+          case "$LINE" in
+            vendor)
+              echo "GRYPE_CONFIG=.grype-vendor.yaml" >> "$GITHUB_ENV"
+              echo "TRIVY_GATE_ARGS=--pkg-types os" >> "$GITHUB_ENV"
+              ;;
+            patched)
+              echo "GRYPE_CONFIG=.grype-ignore.yaml" >> "$GITHUB_ENV"
+              echo "TRIVY_GATE_ARGS=--ignorefile .trivyignore.yaml" >> "$GITHUB_ENV"
+              ;;
+            *) echo "unknown line ${LINE}" >&2; exit 1 ;;
+          esac
+
+      # The full picture, unfixed findings included, for the release notes.
+      - name: Grype vulnerability scan (report)
+        run: |
+          scripts/scan.sh grype "sbom:sbom.cyclonedx.${SLUG}.json" \
+            --config "$GRYPE_CONFIG" --output json --file "grype-report.${SLUG}.json"
+
+      # A gate fails on what someone can act on: a finding with a fix. One
+      # without a fix is in the report and the release notes, and returns
+      # here the day a fix ships.
+      - name: Grype vulnerability scan (blocking gate)
+        run: |
+          scripts/scan.sh grype "sbom:sbom.cyclonedx.${SLUG}.json" \
+            --config "$GRYPE_CONFIG" --only-fixed --fail-on high --output table
+
+      # From the SBOM: an image scan skips the jars, since our apk owns them.
+      - name: Trivy vulnerability scan (report)
+        run: |
+          scripts/scan.sh trivy sbom --format json \
+            --output "trivy-report.${SLUG}.json" "sbom.cyclonedx.${SLUG}.json"
+
+      - name: Trivy vulnerability scan (blocking gate)
+        run: |
+          # shellcheck disable=SC2086 # TRIVY_GATE_ARGS is a flag list
+          scripts/scan.sh trivy sbom ${TRIVY_GATE_ARGS} \
+            --ignore-unfixed --format table --severity HIGH,CRITICAL --exit-code 1 \
+            "sbom.cyclonedx.${SLUG}.json"
+
+      # The source tree is the same everywhere, so scan it once.
+      - name: Trivy source scan (secrets and misconfig)
+        if: matrix.line == 'vendor' && matrix.platform == 'linux/amd64'
+        run: |
+          scripts/scan.sh trivy fs --scanners secret,misconfig --ignorefile .trivyignore.yaml \
+            --severity HIGH,CRITICAL --exit-code 1 .
+
+      - name: Install oras
+        if: needs.resolve.outputs.publish == 'true'
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128  # v2.0.4
+        with:
+          version: 1.3.3
+
+      - name: Attach SBOM and scan reports
+        if: needs.resolve.outputs.publish == 'true'
+        run: |
+          oras attach --artifact-type application/vnd.cyclonedx+json \
+            "${IMAGE}@${IMAGE_DIGEST}" \
+            "sbom.cyclonedx.${SLUG}.json:application/vnd.cyclonedx+json"
+          oras attach --artifact-type application/vnd.security.vulnerability-report+json \
+            "${IMAGE}@${IMAGE_DIGEST}" \
+            "grype-report.${SLUG}.json:application/vnd.security.vulnerability-report+json" \
+            "trivy-report.${SLUG}.json:application/vnd.security.vulnerability-report+json"
+
+      - name: Record the verdict
+        if: always()
+        run: |
+          mkdir -p verdicts
+          echo "${{ job.status }}" > "verdicts/scan.${LINE}.${SLUG}"
+
+      # always(): a failed gate must still leave its report to inspect.
+      - name: Upload scan reports and verdict
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-${{ matrix.line }}-${{ env.SLUG }}
+          path: |
+            verdicts/
+            sbom.cyclonedx.${{ env.SLUG }}.json
+            grype-report.${{ env.SLUG }}.json
+            trivy-report.${{ env.SLUG }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Decides which lines publish. The vendor line must pass, or nothing does:
+  # patched shares its base, so a base finding blocks it as well. patched
+  # also needs a clean smoke test, its gates, and no finding the vendor image
+  # lacks. Runs even when a gate failed, which is the point.
+  gate:
+    name: decide what publishes
+    needs: [resolve, build, smoke, scan]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      lines: ${{ steps.decide.outputs.lines }}
+      held: ${{ steps.decide.outputs.held }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # By name: the apks would add gigabytes this job never reads.
+      - name: Download smoke verdicts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: /tmp/artifacts
+          pattern: smoke-*
+
+      - name: Download scan verdicts and reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: /tmp/artifacts
+          pattern: reports-*
+
+      # A missing verdict counts as a failure: a leg that never reported
+      # proves nothing.
+      - name: Decide
+        id: decide
+        env:
+          BUILT: ${{ needs.build.outputs.lines }}
+          PLATFORMS: ${{ needs.resolve.outputs.platform_matrix }}
+        run: |
+          verdict() { cat /tmp/artifacts/*/verdicts/"$1" 2>/dev/null || echo missing; }
+          publish=(); held=()
+          {
+            echo "| Line | Built | Smoke | Scans | Beyond vendor | Publishes |"
+            echo "|---|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for line in vendor patched; do
+            built=no; smoke=-; scans=-; beyond=-; ok=no
+            if jq -e --arg l "$line" 'index($l) != null' <<< "$BUILT" >/dev/null; then
+              built=yes; ok=yes
+              smoke="$(verdict "smoke.${line}")"
+              [ "$smoke" = success ] || ok=no
+              scans=success
+              for platform in $(jq -r '.[]' <<< "$PLATFORMS"); do
+                v="$(verdict "scan.${line}.${platform//\//-}")"
+                [ "$v" = success ] || { scans="$v"; ok=no; }
+              done
+              if [ "$line" != vendor ]; then
+                beyond=none
+                for platform in $(jq -r '.[]' <<< "$PLATFORMS"); do
+                  slug="${platform//\//-}"
+                  if ! python3 -m scripts.compare_findings --label "${line} ${slug}" \
+                      --accept image/build/jar-patches/accepted-findings.txt \
+                      --vendor "/tmp/artifacts/reports-vendor-${slug}/grype-report.${slug}.json" \
+                      --candidate "/tmp/artifacts/reports-${line}-${slug}/grype-report.${slug}.json"; then
+                    beyond=found
+                  fi
+                done
+                [ "$beyond" = found ] && ok=no
+              fi
+            fi
+            echo "| ${line} | ${built} | ${smoke} | ${scans} | ${beyond} | ${ok} |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$ok" = yes ]; then publish+=("$line"); else held+=("$line"); fi
+          done
+          lines="$(printf '%s\n' "${publish[@]}" | jq -Rnc '[inputs | select(. != "")]')"
+          heldj="$(printf '%s\n' "${held[@]}" | jq -Rnc '[inputs | select(. != "")]')"
+          echo "lines=${lines}" >> "$GITHUB_OUTPUT"
+          echo "held=${heldj}" >> "$GITHUB_OUTPUT"
+          echo "Publishing: ${lines}. Held back: ${heldj}."
+          if ! jq -e 'index("vendor") != null' <<< "$lines" >/dev/null; then
+            echo "The vendor line did not pass, so nothing publishes." >&2
+            exit 1
+          fi
+
+      # The page is built after tagging, so its size is checked here instead.
+      - name: Check the release page size
+        env:
+          LINES: ${{ steps.decide.outputs.lines }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          DIGEST_VENDOR: ${{ needs.build.outputs.digest_vendor }}
+          DIGEST_PATCHED: ${{ needs.build.outputs.digest_patched }}
+        run: |
+          mapfile -t lines < <(jq -r '.[]' <<< "$LINES")
+          PREVIEW=1 bash scripts/release-notes.sh /tmp/artifacts /tmp/preview "$TAG" "${lines[@]}"
+
+  publish:
+    name: sign and publish
+    needs: [resolve, build, gate]
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
+    runs-on: ubuntu-latest
+
+    # contents to push the release tag, id-token for keyless signing, and
+    # packages to sign and tag on GHCR.
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+      packages: write
+
+    env:
+      LINES: ${{ needs.gate.outputs.lines }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      DIGEST_VENDOR: ${{ needs.build.outputs.digest_vendor }}
+      DIGEST_PATCHED: ${{ needs.build.outputs.digest_patched }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # One place maps a line to its digest and tag suffix, for every step below.
+      - name: Line helpers
+        run: |
+          cat > /tmp/lines.sh <<'SH'
+          suffix() {
+            case "$1" in
+              vendor) echo "" ;;
+              patched) echo "-patched" ;;
+              *) echo "unknown line $1" >&2; return 1 ;;
+            esac
+          }
+          digest() { local v; v="DIGEST_$(echo "$1" | tr '[:lower:]' '[:upper:]')"; echo "${!v}"; }
+          publishing() { jq -r '.[]' <<< "$LINES"; }
+          SH
+
+      - name: Log the pipeline mode
+        run: |
+          . /tmp/lines.sh
+          case "${{ github.event_name }}:${{ github.ref }}" in
+            schedule:*) mode=Discover ;;
+            push:refs/heads/main) mode=Release ;;
+            push:*) mode=Validate ;;
+            *) mode=Dispatch ;;
+          esac
+          if [ "${{ needs.resolve.outputs.publish }}" = "true" ]; then
+            for line in $(publishing); do
+              echo "${mode}: sign, attach reports, and tag ${TAG}$(suffix "$line")"
+            done
+          else
+            echo "${mode}: build and scan only. Nothing is signed or tagged."
+          fi
+
+      - name: Download scan reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: /tmp/artifacts
+          pattern: reports-*
+
+      - name: GHCR login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install crane
+        uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b  # v0.7
+        with:
+          version: v0.21.7
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+        with:
+          cosign-release: v3.1.2
+
+      # Digest-scoped work runs first. Nothing below publishes a tag, so a
+      # failure here leaves no release behind and the run is safe to retry.
+
+      - name: Sign images
+        if: needs.resolve.outputs.publish == 'true'
+        run: |
+          . /tmp/lines.sh
+          for line in $(publishing); do
+            cosign sign --yes --recursive "${IMAGE}@$(digest "$line")"
+          done
+
+      # SLSA provenance from GitHub, stored next to each image on GHCR.
+      - name: Provenance for the vendor line
+        if: needs.resolve.outputs.publish == 'true' && !github.event.repository.private && contains(fromJSON(env.LINES), 'vendor')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-name: ghcr.io/jaturu/omada-controller
+          subject-digest: ${{ env.DIGEST_VENDOR }}
+          push-to-registry: true
+
+      - name: Provenance for the patched line
+        if: needs.resolve.outputs.publish == 'true' && !github.event.repository.private && contains(fromJSON(env.LINES), 'patched')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-name: ghcr.io/jaturu/omada-controller
+          subject-digest: ${{ env.DIGEST_PATCHED }}
+          push-to-registry: true
+
+      # cosign 3 signs to an OCI referrer the registry needs a moment to serve.
+      # Identity is pinned, not a regexp: it is what consumers verify against.
+      - name: Verify image signatures
+        if: needs.resolve.outputs.publish == 'true'
+        timeout-minutes: 5
+        run: |
+          . /tmp/lines.sh
+          sleep 5
+          for line in $(publishing); do
+            until cosign verify \
+              --certificate-identity "https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/heads/main" \
+              --certificate-oidc-issuer "${OIDC_ISSUER}" \
+              "${IMAGE}@$(digest "$line")" > /dev/null; do
+              sleep 5
+            done
+            echo "${line}: signature verified"
+          done
+
+      # --- Publishing starts here. Everything below writes a tag. ---
+
+      # Claim the build number before publishing, see docs/ARCHITECTURE.md.
+      # One git tag covers every line, the suffixes exist on the registry only.
+      - name: Claim the release number
+        if: needs.resolve.outputs.publish == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+
+      - name: Promote the scanned digests to release tags
+        if: needs.resolve.outputs.publish == 'true'
+        run: |
+          . /tmp/lines.sh
+          # Release tags are immutable. A rate limit, a 5xx or a DNS failure
+          # must not read as "the tag is free", so only a genuine not-found
+          # counts as absent. Every tag is checked before any is written.
+          for line in $(publishing); do
+            t="${TAG}$(suffix "$line")"
+            if err="$(crane digest "${IMAGE}:${t}" 2>&1 >/dev/null)"; then
+              echo "Release tag ${t} already exists on the registry; refusing to overwrite." >&2
+              exit 1
+            elif ! printf '%s' "$err" | grep -qiE 'MANIFEST_UNKNOWN|NAME_UNKNOWN|not found|404'; then
+              echo "Could not establish whether ${t} exists: ${err}" >&2
+              exit 1
+            fi
+          done
+          for line in $(publishing); do
+            crane tag "${IMAGE}@$(digest "$line")" "${TAG}$(suffix "$line")"
+          done
+
+      # The readable copy of what the gates saw. Run artifacts expire and an
+      # ORAS attachment needs tooling. Non-blocking: the images are promoted,
+      # signed and tagged by here, so a retry would build a different release.
+      - name: Publish the release report
+        if: needs.resolve.outputs.publish == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KIND: ${{ needs.resolve.outputs.kind }}
+        run: |
+          . /tmp/lines.sh
+          mapfile -t lines < <(publishing)
+          bash scripts/release-notes.sh /tmp/artifacts /tmp/release "$TAG" "${lines[@]}"
+          flags=()
+          [ "${KIND}" = pre-release ] && flags=(--prerelease)
+          bash scripts/publish-release.sh "$TAG" /tmp/release/body.md /tmp/release/assets "${flags[@]}"
+
+  # Fails the run, after publishing, when the patched line was held back, so
+  # a blocked patched release is visible without holding up the vendor one.
+  held:
+    name: report held lines
+    needs: [gate, publish]
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check for held lines
+        env:
+          HELD: ${{ needs.gate.outputs.held }}
+        run: |
+          for line in $(jq -r '.[]' <<< "$HELD"); do
+            echo "::error::The ${line} line was held back, see the gate job summary."
+            failed=1
+          done
+          exit "${failed:-0}"
+
+  # A vendor release that went stable after shipping as a pre-release is the
+  # same artifact. Promotion moves tags onto the digests already built for the
+  # beta, for each line the beta published. No rebuild, and no new
+  # signature: signatures bind the digest.
+  retag:
+    name: promote pre-release to stable
+    needs: resolve
+    if: needs.resolve.outputs.action == 'retag'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install crane
+        uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b  # v0.7
+        with:
+          version: v0.21.7
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+        with:
+          cosign-release: v3.1.2
+
+      - name: GHCR login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Resolve each line's source tag to a digest, then prove that digest
+      # carries this workflow's signature before a stable tag points at it.
+      # A line the beta never published is skipped. The vendor line must be
+      # there.
+      - name: Resolve and verify the source digests
+        env:
+          SOURCE_TAG: ${{ needs.resolve.outputs.source_tag }}
+        run: |
+          : > /tmp/promote
+          for pair in vendor: patched:-patched; do
+            line="${pair%%:*}"; suffix="${pair#*:}"
+            if ! digest="$(crane digest "${IMAGE}:${SOURCE_TAG}${suffix}" 2>/tmp/err)"; then
+              if [ "$line" != vendor ] && grep -qiE 'MANIFEST_UNKNOWN|NAME_UNKNOWN|not found|404' /tmp/err; then
+                echo "${SOURCE_TAG}${suffix} was never published, skipping the ${line} line."
+                continue
+              fi
+              echo "Could not resolve ${SOURCE_TAG}${suffix}: $(cat /tmp/err)" >&2
+              exit 1
+            fi
+            cosign verify \
+              --certificate-identity "https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/heads/main" \
+              --certificate-oidc-issuer "${OIDC_ISSUER}" \
+              "${IMAGE}@${digest}" > /dev/null
+            echo "${line} ${suffix:-_} ${digest}" >> /tmp/promote
+            echo "Promoting ${SOURCE_TAG}${suffix} at ${digest}"
+          done
+
+      # Claim the number first, same rule as a real release. Tags the
+      # pre-release's commit, not HEAD, which has moved on since.
+      - name: Claim the release number
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          SOURCE_TAG: ${{ needs.resolve.outputs.source_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG" "${SOURCE_TAG}^{commit}"
+          git push origin "$TAG"
+
+      - name: Promote the digests to stable tags
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          while read -r _ suffix _; do
+            [ "$suffix" = _ ] && suffix=""
+            t="${TAG}${suffix}"
+            if err="$(crane digest "${IMAGE}:${t}" 2>&1 >/dev/null)"; then
+              echo "Release tag ${t} already exists on the registry; refusing to overwrite." >&2
+              exit 1
+            elif ! printf '%s' "$err" | grep -qiE 'MANIFEST_UNKNOWN|NAME_UNKNOWN|not found|404'; then
+              echo "Could not establish whether ${t} exists: ${err}" >&2
+              exit 1
+            fi
+          done < /tmp/promote
+          while read -r _ suffix digest; do
+            [ "$suffix" = _ ] && suffix=""
+            crane tag "${IMAGE}@${digest}" "${TAG}${suffix}"
+          done < /tmp/promote
+
+      # Same digests, so the beta's reports are re-rendered, not rescanned.
+      # Bare asset names come from before the image lines and are vendor's.
+      - name: Publish the release report
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          SOURCE_TAG: ${{ needs.resolve.outputs.source_tag }}
+        run: |
+          mkdir -p /tmp/source /tmp/artifacts
+          gh release download "$SOURCE_TAG" --dir /tmp/source --pattern '*.json'
+          for f in /tmp/source/*.json; do
+            name="$(basename "$f")"
+            case "$name" in
+              vendor.*|patched.*) line="${name%%.*}"; name="${name#*.}" ;;
+              *) line=vendor ;;
+            esac
+            slug="${name%.json}"; slug="${slug##*.}"
+            mkdir -p "/tmp/artifacts/reports-${line}-${slug}"
+            cp "$f" "/tmp/artifacts/reports-${line}-${slug}/${name}"
+          done
+          mapfile -t lines < <(cut -d' ' -f1 /tmp/promote)
+          bash scripts/release-notes.sh /tmp/artifacts /tmp/release "$TAG" "${lines[@]}"
+          bash scripts/publish-release.sh "$TAG" /tmp/release/body.md /tmp/release/assets

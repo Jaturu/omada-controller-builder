@@ -1,0 +1,18 @@
+# Example cert-manager Certificate, for clusters that manage TLS via
+# cert-manager rather than relying on ingress-shim annotations alone.
+# Optional. The ingress.yaml in this overlay already requests a cert via
+# the cert-manager.io/cluster-issuer annotation, and this explicit resource
+# is only needed if you want more control (e.g. a longer/shorter duration)
+# than the annotation-driven default.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: omada-controller-tls
+spec:
+  secretName: omada-controller-tls
+  dnsNames:
+    - omada.example.com
+    - portal.example.com
+  issuerRef:
+    name: letsencrypt-example
+    kind: ClusterIssuer

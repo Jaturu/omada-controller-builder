@@ -1,0 +1,58 @@
+# The @ placeholders and the key list are filled in by wolfi/build.sh.
+contents:
+  repositories:
+    - https://packages.wolfi.dev/os
+    - '@local /work/packages'
+    - https://jaturu.github.io/mongodb-wolfi
+  keyring:
+    - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    - https://jaturu.github.io/mongodb-wolfi/mongodb-wolfi.rsa.pub
+    # @KEYS@ one melange key per architecture, from wolfi/build.sh
+  packages:
+    - wolfi-baselayout
+    - ca-certificates-bundle
+    - omada-controller@local
+    - '@PACKAGE@@local'
+    - omada-entrypoint@local
+    # The bundled database, used when MONGODB_URI is not set.
+    - mongod-8.0
+    # @DEV@ the -dev variant adds busybox here, for a shell to debug with
+
+accounts:
+  groups:
+    - groupname: omada
+      gid: 508
+  users:
+    - username: omada
+      uid: 508
+      gid: 508
+      shell: /sbin/nologin
+      homedir: /opt/tplink/EAPController
+  run-as: "508"
+
+environment:
+  JAVA_HOME: /usr/lib/jvm/default-jvm
+  PATH: /usr/lib/jvm/default-jvm/bin:/usr/sbin:/sbin:/usr/bin:/bin
+
+work-dir: /opt/tplink/EAPController/lib
+
+# Runs as 508 only, see docs/ARCHITECTURE.md.
+entrypoint:
+  command: /usr/bin/omada-entrypoint
+
+annotations:
+  org.opencontainers.image.title: omada-controller
+  org.opencontainers.image.vendor: omada-controller-builder, not TP-Link
+  org.opencontainers.image.source: https://github.com/Jaturu/omada-controller-builder
+  org.opencontainers.image.licenses: Apache-2.0
+  org.opencontainers.image.version: "@OMADA_VERSION@"
+  io.github.jaturu.omada-controller-builder.line: "@LINE@"
+  io.github.jaturu.omada-controller-builder.version: "@OCB_VERSION@"
+
+archs:
+  - x86_64
+  - aarch64
+
+# apko installs every file as root. wolfi/build.sh appends one entry per
+# file of the Omada apk, with its packaged mode and owner 508.
+paths:

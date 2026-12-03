@@ -1,0 +1,25 @@
+misconfigurations:
+  - id: AVD-KSV-0014
+    paths:
+      - k8s/base/statefulset.yaml
+      - helm/omada-controller/templates/statefulset.yaml
+  - id: AVD-KSV-0118
+    paths:
+      - k8s/base/statefulset.yaml
+# Trivy side of .grype-ignore.yaml, derived from a real Trivy report.
+# The vendor line scans OS packages only. See docs/VULNERABILITIES.md.
+vulnerabilities:
+  - id: CVE-2024-47554
+    statement: "commons-io 2.8.0 embedded inside velocity-engine-core 2.3, no jar to swap."
+  - id: CVE-2026-102554
+    statement: "guava 32 to 33 is a major version move, not swapped."
+  - id: CVE-2026-49268
+    statement: "shiro-core, 6.3 only: the fix is Shiro 2, which TP-Link's code cannot run on. Needs a vendor release."
+  - id: CVE-2026-47884
+    statement: "spring-webmvc, 6.3 only: fixed only in Spring 7.0, no 6.2 release. A major move under Spring Boot 3.5."
+  - id: CVE-2026-47890
+    statement: "spring-webmvc, 6.3 only: fixed only in Spring 7.0, no 6.2 release. A major move under Spring Boot 3.5."
+  - id: CVE-2026-41717
+    statement: "spring-data-mongodb 4.4, 6.3 only: the fix needs MongoDB driver 5, which breaks TP-Link's code. Needs a vendor release."
+  - id: CVE-2026-133325
+    statement: "Tomcat 10.1.62 and 11.0.29: no release fixes the older advisories without this one. Recheck at every vendor release."

@@ -1,0 +1,8 @@
+{{/*
+Arbitrary additional resources (e.g. a cert-manager Certificate) rendered
+alongside this release without forking the chart. Each entry is raw YAML.
+*/}}
+{{- range .Values.extraManifests }}
+---
+{{ toYaml . }}
+{{- end }}

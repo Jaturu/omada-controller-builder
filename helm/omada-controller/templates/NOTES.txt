@@ -1,0 +1,33 @@
+omada-controller has been deployed as {{ include "omada-controller.fullname" . }} (StatefulSet, replicas: 1).
+
+{{- if .Values.mongodb.external.uriSecretRef.name }}
+MongoDB: external, URI from Secret {{ .Values.mongodb.external.uriSecretRef.name }}.
+{{- else }}
+MongoDB: bundled, the database lives on the data volume. Set a memory limit,
+and take backups with the controller's own auto-backup.
+{{- end }}
+A data volume stays in the mode it first started in.
+
+Check rollout status:
+  kubectl rollout status statefulset/{{ include "omada-controller.fullname" . }} -n {{ .Release.Namespace }}
+
+First-run DB initialization is slow, give it a few minutes before expecting
+the startup probe to pass.
+
+{{- if .Values.ingress.enabled }}
+
+Management UI:
+{{- range .Values.ingress.managementHosts }}
+  https://{{ .host }}
+{{- end }}
+
+Guest portal:
+{{- range .Values.ingress.portalHosts }}
+  https://{{ .host }}
+{{- end }}
+{{- else }}
+
+No Ingress configured. Reach the management UI via port-forward:
+  kubectl port-forward -n {{ .Release.Namespace }} statefulset/{{ include "omada-controller.fullname" . }} {{ .Values.service.ports.manageHttps }}:{{ .Values.service.ports.manageHttps }}
+  https://localhost:{{ .Values.service.ports.manageHttps }}/ (self-signed cert by default)
+{{- end }}

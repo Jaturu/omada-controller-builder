@@ -1,0 +1,96 @@
+package:
+  name: omada-controller
+  version: "6.3.0.112"
+  epoch: 0
+  description: TP-Link Omada Network Application, the files both image lines share
+  copyright:
+    - license: LicenseRef-TP-Link-proprietary
+  dependencies:
+    runtime:
+      - openjdk-21-jre-headless
+      - openjdk-21-default-jvm-headless
+
+# The pipeline writes these from the signed release catalog for each build.
+vars:
+  tgz-url: https://static.tp-link.com/upload/software/2026/202611/20261125/Omada_Network_Application_v6.3.0.112_linux_x64_20261111091118.tar.gz
+  tgz-sha256: 39d6992f846aef3ad5f6842ba1cac45d072fb2612b00e1e822da0d8be606a56c
+
+environment:
+  contents:
+    repositories:
+      - https://packages.wolfi.dev/os
+    keyring:
+      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    packages:
+      - bash
+      - busybox
+      - coreutils
+      - curl
+      - grep
+      - ca-certificates-bundle
+
+# The full vendor tree goes in destdir, a patched copy in .patched. The two
+# subpackages take only the files that differ, so the shared rest is packaged
+# once: vendor plus this package is exactly what TP-Link ships.
+pipeline:
+  - uses: fetch
+    with:
+      uri: ${{vars.tgz-url}}
+      expected-sha256: ${{vars.tgz-sha256}}
+      extract: false
+
+  - runs: |
+      tgz="$(basename "${{vars.tgz-url}}")"
+      DESTDIR="${{targets.destdir}}" bash image/build/install.sh "file://$PWD/$tgz" "${{vars.tgz-sha256}}"
+      install -Dm644 "${{targets.destdir}}/opt/tplink/EAPController/OMADA-VERSION.txt" "${{targets.destdir}}/OMADA-VERSION.txt"
+      mkdir -p "${{targets.destdir}}/opt/omada-controller-builder"
+      install -m644 LICENSE NOTICE "${{targets.destdir}}/opt/omada-controller-builder/"
+
+  - runs: |
+      rm -rf .patched && mkdir .patched
+      cp -a "${{targets.destdir}}/opt" .patched/
+      : > .vendor-only; : > .patched-only
+      # A failed swap must not cost the vendor line: mark it, keep the vendor
+      # tree whole, and wolfi/build.sh leaves the patched line out.
+      if ! INSTALL_ROOT="$PWD/.patched/opt/tplink/EAPController" \
+          bash image/build/patch-jars.sh image/build/jar-patches; then
+        touch .patch-failed
+        exit 0
+      fi
+      (cd "${{targets.destdir}}" && find opt -type f) | sort | while read -r f; do
+        cmp -s "${{targets.destdir}}/$f" ".patched/$f" || echo "$f" >> .vendor-only
+      done
+      (cd .patched && find opt -type f) | sort | while read -r f; do
+        cmp -s ".patched/$f" "${{targets.destdir}}/$f" || echo "$f" >> .patched-only
+      done
+      echo "vendor only: $(wc -l < .vendor-only) files, patched only: $(wc -l < .patched-only) files"
+
+subpackages:
+  - name: omada-controller-vendor
+    description: TP-Link's own copies of the jars the patched line replaces
+    dependencies:
+      runtime:
+        - omada-controller=${{package.full-version}}
+    pipeline:
+      - runs: |
+          while read -r f; do
+            mkdir -p "${{targets.subpkgdir}}/$(dirname "$f")"
+            mv "${{targets.destdir}}/$f" "${{targets.subpkgdir}}/$f"
+          done < .vendor-only
+
+  - name: omada-controller-patched
+    description: Third-party jars swapped for fixed releases, for testing only
+    dependencies:
+      runtime:
+        - omada-controller=${{package.full-version}}
+    pipeline:
+      - runs: |
+          if [ -e .patch-failed ]; then
+            mkdir -p "${{targets.subpkgdir}}/opt/tplink/EAPController"
+            touch "${{targets.subpkgdir}}/opt/tplink/EAPController/JAR-PATCH-FAILED"
+            exit 0
+          fi
+          while read -r f; do
+            mkdir -p "${{targets.subpkgdir}}/$(dirname "$f")"
+            cp -a ".patched/$f" "${{targets.subpkgdir}}/$f"
+          done < .patched-only

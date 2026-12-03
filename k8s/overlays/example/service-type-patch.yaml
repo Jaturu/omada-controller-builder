@@ -1,0 +1,12 @@
+# Example Service-type patch: base defaults to ClusterIP (expected to sit
+# behind the Ingress in this same overlay). Uncomment/adjust in
+# kustomization.yaml if you want LoadBalancer instead (e.g. no ingress
+# controller, or host-networking-adjacent bare-metal setups). See
+# README.md (Running notes) for why host networking is preferred for
+# device adoption.
+apiVersion: v1
+kind: Service
+metadata:
+  name: omada-controller
+spec:
+  type: LoadBalancer

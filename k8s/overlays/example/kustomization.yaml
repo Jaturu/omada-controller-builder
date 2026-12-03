@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - ingress.yaml
+  - certificate.yaml
+
+# Example patches:
+#   - service-type-patch.yaml switches the base Service from ClusterIP to
+#     LoadBalancer. Not applied by default (base + Ingress in front is the
+#     usual case). Add it to patches: below if your setup needs it
+#     instead of an Ingress controller.
+patches: []
+# patches:
+#   - path: service-type-patch.yaml
+
+images:
+  - name: CHANGEME/omada-controller
+    newName: ghcr.io/jaturu/omada-controller
+    newTag: CHANGEME

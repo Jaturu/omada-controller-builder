@@ -1,0 +1,39 @@
+# Design decisions
+
+The choices that shaped this project, with the reason for each. [`ARCHITECTURE.md`](ARCHITECTURE.md)
+describes how the result works, and [`VULNERABILITIES.md`](VULNERABILITIES.md) covers the image lines
+and their gates.
+
+## Non-root only, no shell
+
+The original shell entrypoint supported a root mode with `PUID`/`PGID` remapping. It was replaced by
+a static Go binary, the image runs as UID 508 only, and it ships no shell, busybox or package
+manager. That removes a whole class of packages from every scan and every running container. A
+`-dev` variant adds busybox for debugging and is not meant for production.
+
+## Two image lines
+
+The vendor line ships TP-Link's jars unmodified. Its jar findings are published in full in each
+release report but never block a build, since only TP-Link can fix them. The patched line swaps
+vulnerable jars for fixed versions where the vendor code still works with them, to show what an
+update from TP-Link would fix. Upgrades that break the vendor code are left out, and the reasons
+are listed in `VULNERABILITIES.md`. The patched line is for the maintainer's own testing and is not
+for production use.
+
+## Accepted findings are explicit
+
+When every available version of a component has a fixable finding, the build pins the version with
+the fewest and records the remaining finding, with its reason, in the accepted list that the gate
+reads. Nothing is suppressed silently.
+
+## Native builds and small CI artifacts
+
+Each architecture builds on a native runner, so nothing is emulated. The controller apk is split
+into a shared package and one small package per line, so CI moves the large shared files once
+instead of once per line.
+
+## Immutable release tags
+
+Release tags are never overwritten. Each build of a vendor version gets the next build number, a
+push to `main` always builds the latest stable release, and a pre-release that goes stable is
+promoted by moving tags onto the already signed digest instead of being rebuilt.
