@@ -12,6 +12,15 @@ on:
       timezone: "America/New_York"
   push:
     branches: [main]
+    # Nothing here goes into the image. source-scan.yml scans these instead.
+    paths-ignore:
+      - "helm/**"
+      - "k8s/**"
+      - "compose/**"
+      - "docs/**"
+      - "**.md"
+      - ".github/workflows/source-scan.yml"
+      - ".github/dependabot.yml"
   workflow_dispatch:
     inputs:
       pin_version:
