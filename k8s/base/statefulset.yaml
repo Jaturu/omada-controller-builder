@@ -20,6 +20,7 @@ spec:
         app.kubernetes.io/name: omada-controller
     spec:
       serviceAccountName: omada-controller
+      automountServiceAccountToken: false
       # fsGroup makes the data and logs volumes writable by 508.
       securityContext:
         runAsNonRoot: true

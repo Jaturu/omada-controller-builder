@@ -100,3 +100,12 @@ def test_bundled_guard_refuses_no_data_volume():
 def test_load_balancer_ip():
     svc = render("--set", "service.loadBalancerIP=192.0.2.20")["Service"]
     assert svc["spec"]["loadBalancerIP"] == "192.0.2.20"
+
+
+def test_labels_and_token():
+    objs = render("--set", "podLabels.team=net", "--set", "service.labels.team=net")
+    pod = objs["StatefulSet"]["spec"]["template"]
+    assert pod["metadata"]["labels"]["team"] == "net"
+    assert objs["Service"]["metadata"]["labels"]["team"] == "net"
+    assert pod["spec"]["automountServiceAccountToken"] is False
+    assert objs["StatefulSet"]["spec"]["selector"]["matchLabels"] == SELECTOR

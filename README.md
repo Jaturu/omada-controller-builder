@@ -183,6 +183,9 @@ selector labels (`app.kubernetes.io/name`, `app.kubernetes.io/instance`) are the
      -f helm/omada-controller/examples/adopt-existing.yaml
    ```
 
+Without Helm, [`k8s/overlays/adopt-existing`](k8s/overlays/adopt-existing/) does the same with
+plain manifests: follow steps 1 and 2, then `kubectl apply -k` the overlay.
+
 `service.extraPorts` adds ports to both the Service and the container. The example adds the
 legacy device ports, 29811 to 29816 TCP and 19810 UDP (OLT discovery), which 6.3 and 6.4 still
 listen on for devices on older firmware.

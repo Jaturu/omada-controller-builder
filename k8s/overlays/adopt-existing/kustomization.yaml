@@ -1,0 +1,19 @@
+# Takes over a running controller's claims and keeps its load balancer
+# address. Steps: README.md, Deploying. Set the claim names and address.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  - path: statefulset-patch.yaml
+    target:
+      kind: StatefulSet
+      name: omada-controller
+  - path: service-patch.yaml
+
+images:
+  - name: CHANGEME/omada-controller
+    newName: ghcr.io/jaturu/omada-controller
+    newTag: CHANGEME

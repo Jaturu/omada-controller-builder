@@ -43,6 +43,7 @@ securityContext: {}
 
 service:
   type: ClusterIP
+  labels: {}
   # For example metallb.io/loadBalancerIPs: 192.0.2.10
   annotations: {}
   # Optional. Kubernetes deprecates this field, prefer the load balancer's
@@ -162,9 +163,13 @@ serviceAccount:
   create: true
   name: ""
   annotations: {}
+  # The controller never calls the Kubernetes API, so the pod gets no token.
+  automount: false
 
 nodeSelector: {}
 tolerations: []
 affinity: {}
 
 podAnnotations: {}
+# Added to the pod template, next to the selector labels.
+podLabels: {}
