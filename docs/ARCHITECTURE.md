@@ -365,6 +365,9 @@ See [`helm/omada-controller/`](../helm/omada-controller/). Summary of the design
 - **Bundled MongoDB by default**: the database lives on the data volume, so the chart refuses
   to render with `persistence.data` disabled. `mongodb.external.uriSecretRef` switches to an
   external MongoDB, with the URI read from a Kubernetes Secret, never a plain value.
+- **Existing claims**: `persistence.data.existingClaim` and `persistence.logs.existingClaim`
+  mount claims that already exist in place of the claim templates, so the chart can take over
+  a running controller's volumes. The bundled-MongoDB guard counts an existing data claim.
 - **Dual ingress host lists**: `managementHosts` and `portalHosts` configured separately (same
   Service, different logical audiences).
 - **Extensibility hooks**: extra env vars, extra volumes/mounts, init containers, an

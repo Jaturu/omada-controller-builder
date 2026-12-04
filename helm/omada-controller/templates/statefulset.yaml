@@ -1,3 +1,5 @@
+{{- $data := .Values.persistence.data }}
+{{- $logs := .Values.persistence.logs }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -67,8 +69,8 @@ spec:
                 secretKeyRef:
                   name: {{ $uri.name }}
                   key: {{ $uri.key }}
-            {{- else if not .Values.persistence.data.enabled }}
-            {{- fail "the bundled MongoDB keeps its database on the data volume, enable persistence.data or set mongodb.external.uriSecretRef" }}
+            {{- else if not (or $data.enabled $data.existingClaim) }}
+            {{- fail "the bundled MongoDB keeps its database on the data volume, enable persistence.data, set persistence.data.existingClaim or set mongodb.external.uriSecretRef" }}
             {{- end }}
             - name: MANAGE_HTTP_PORT
               value: {{ .Values.service.ports.manageHttp | quote }}
@@ -102,6 +104,11 @@ spec:
               protocol: UDP
             - name: device-monitor
               containerPort: {{ .Values.service.ports.deviceMonitor }}
+            {{- range .Values.service.extraPorts }}
+            - name: {{ .name }}
+              containerPort: {{ .port }}
+              protocol: {{ .protocol | default "TCP" }}
+            {{- end }}
           {{- if .Values.startupProbe.enabled }}
           startupProbe:
             httpGet:
@@ -132,11 +139,11 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
-            {{- if .Values.persistence.data.enabled }}
+            {{- if or $data.enabled $data.existingClaim }}
             - name: data
               mountPath: /opt/tplink/EAPController/data
             {{- end }}
-            {{- if .Values.persistence.logs.enabled }}
+            {{- if or $logs.enabled $logs.existingClaim }}
             - name: logs
               mountPath: /opt/tplink/EAPController/logs
             {{- end }}
@@ -145,9 +152,21 @@ spec:
             {{- end }}
       # Omada takes up to a minute to stop, then the bundled mongod.
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
-      {{- with .Values.extraVolumes }}
+      {{- if or $data.existingClaim $logs.existingClaim .Values.extraVolumes }}
       volumes:
+        {{- with $data.existingClaim }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ . }}
+        {{- end }}
+        {{- with $logs.existingClaim }}
+        - name: logs
+          persistentVolumeClaim:
+            claimName: {{ . }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
@@ -161,28 +180,24 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+  {{- $templates := list }}
+  {{- range $name, $p := dict "data" $data "logs" $logs }}
+  {{- if and $p.enabled (not $p.existingClaim) }}
+  {{- $templates = append $templates (dict "name" $name "p" $p) }}
+  {{- end }}
+  {{- end }}
+  {{- with $templates }}
   volumeClaimTemplates:
-    {{- if .Values.persistence.data.enabled }}
+    {{- range . }}
     - metadata:
-        name: data
+        name: {{ .name }}
       spec:
-        accessModes: {{ .Values.persistence.data.accessModes }}
-        {{- if .Values.persistence.data.storageClassName }}
-        storageClassName: {{ .Values.persistence.data.storageClassName }}
+        accessModes: {{ toJson .p.accessModes }}
+        {{- with .p.storageClassName }}
+        storageClassName: {{ . }}
         {{- end }}
         resources:
           requests:
-            storage: {{ .Values.persistence.data.size }}
+            storage: {{ .p.size }}
     {{- end }}
-    {{- if .Values.persistence.logs.enabled }}
-    - metadata:
-        name: logs
-      spec:
-        accessModes: {{ .Values.persistence.logs.accessModes }}
-        {{- if .Values.persistence.logs.storageClassName }}
-        storageClassName: {{ .Values.persistence.logs.storageClassName }}
-        {{- end }}
-        resources:
-          requests:
-            storage: {{ .Values.persistence.logs.size }}
-    {{- end }}
+  {{- end }}

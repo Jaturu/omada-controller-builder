@@ -1,0 +1,28 @@
+# Values for taking over a controller already running as release
+# omada-controller on existing claims. Steps: README.md, Deploying.
+image:
+  repository: ghcr.io/jaturu/omada-controller
+  tag: v6.3.0.112-2
+
+persistence:
+  data:
+    existingClaim: data-omada-controller-0
+  logs:
+    existingClaim: logs-omada-controller-0
+
+service:
+  type: LoadBalancer
+  annotations:
+    metallb.io/loadBalancerIPs: 192.0.2.10
+  extraPorts:
+    - {name: manager-v1, port: 29811}
+    - {name: adopt-v1, port: 29812}
+    - {name: upgrade-v1, port: 29813}
+    - {name: manager-v2, port: 29814}
+    - {name: transfer-v2, port: 29815}
+    - {name: rtty, port: 29816}
+    - {name: olt-discovery, port: 19810, protocol: UDP}
+
+resources:
+  limits:
+    memory: 2Gi

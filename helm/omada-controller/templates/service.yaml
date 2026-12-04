@@ -4,8 +4,15 @@ metadata:
   name: {{ include "omada-controller.fullname" . }}
   labels:
     {{- include "omada-controller.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
   type: {{ .Values.service.type }}
+  {{- with .Values.service.loadBalancerIP }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
   selector:
     {{- include "omada-controller.selectorLabels" . | nindent 4 }}
   ports:
@@ -39,3 +46,9 @@ spec:
     - name: device-monitor
       port: {{ .Values.service.ports.deviceMonitor }}
       targetPort: device-monitor
+    {{- range .Values.service.extraPorts }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .name }}
+      protocol: {{ .protocol | default "TCP" }}
+    {{- end }}
