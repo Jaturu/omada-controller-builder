@@ -4,3 +4,8 @@ description: TP-Link Omada SDN Controller, bundled or external MongoDB
 type: application
 version: 0.4.0
 appVersion: "6.3"
+home: https://github.com/Jaturu/omada-controller-builder
+sources:
+  - https://github.com/Jaturu/omada-controller-builder
+annotations:
+  artifacthub.io/license: Apache-2.0
