@@ -20,6 +20,7 @@ on:
       - "docs/**"
       - "**.md"
       - ".github/workflows/source-scan.yml"
+      - ".github/workflows/chart.yml"
       - ".github/dependabot.yml"
   workflow_dispatch:
     inputs:
