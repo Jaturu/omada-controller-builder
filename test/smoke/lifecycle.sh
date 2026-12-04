@@ -66,10 +66,22 @@ login() {
     ok "$r" login
     TOKEN="$(jq -r .result.token <<< "$r")"
 }
-sites() {
-    curl -fsk -b "$JAR" -H "Csrf-Token: $TOKEN" \
-        "$BASE/$(info omadacId)/api/v2/sites?currentPage=1&currentPageSize=10" | jq -r '.result.data[].name'
+# 6.4 moved first-run registration and answers the old path with -1600.
+register() {
+    local body r
+    body="{\"username\":\"$USER_NAME\",\"password\":\"$PASS\",\"email\":\"\",\"allowRemoteBinding\":false,\"language\":1}"
+    r="$(post /api/v2/anon/register "$body")" || fail "register request"
+    [ "$(jq -r .errorCode <<< "$r")" != -1600 ] || r="$(post /api/v2/anon/local/register "$body")" || fail "register request"
+    ok "$r" register
 }
+# 6.3 lists sites at sites?currentPage, the 6.4 UI uses sites/basic.
+sites_raw() {
+    local p
+    for p in 'sites?currentPage=1&currentPageSize=10' 'sites/basic'; do
+        curl -sk -b "$JAR" -H "Csrf-Token: $TOKEN" "$BASE/$(info omadacId)/api/v2/$p"
+    done
+}
+sites() { sites_raw | jq -r '.result? | .. | objects | .name? | strings' 2>/dev/null || true; }
 
 docker network create "$NET" >/dev/null
 start_mongo
@@ -77,12 +89,16 @@ start_omada
 echo "lifecycle: mongo $MONGO_IMAGE, controller $(info controllerVer) ready"
 [ "$(info configured)" = false ] || fail "fresh controller already configured"
 
-ok "$(post /api/v2/anon/register "{\"username\":\"$USER_NAME\",\"password\":\"$PASS\",\"email\":\"\",\"allowRemoteBinding\":false,\"language\":1}")" register
-ok "$(post /api/v2/anon/cmd/wizardConfigForLocal "{\"orgName\":\"$SITE\",\"region\":\"United States\",\"timeZone\":\"UTC\",\"language\":1,\"expImprove\":false,\"networkConfig\":{\"enable\":true,\"name\":\"network\",\"devices\":[]}}")" wizard
+register
+WIZ="$(post /api/v2/anon/cmd/wizardConfigForLocal "{\"orgName\":\"$SITE\",\"region\":\"United States\",\"timeZone\":\"UTC\",\"language\":1,\"expImprove\":false,\"username\":\"$USER_NAME\",\"password\":\"$PASS\",\"networkConfig\":{\"enable\":true,\"name\":\"network\",\"devices\":[]}}")" || fail "wizard request"
+ok "$WIZ" wizard
 [ "$(info configured)" = true ] || fail "wizard did not mark the controller configured"
 login
-sites | grep -qx "$SITE" || fail "site missing after wizard"
-echo "lifecycle: wizard, login and site list ok"
+# 6.4 returns the site it created, 6.3 names it after orgName.
+FIRST_SITE="$(jq -r '.result.siteName // empty' <<< "$WIZ")"
+FIRST_SITE="${FIRST_SITE:-$SITE}"
+sites | grep -qxF "$FIRST_SITE" || fail "site $FIRST_SITE missing after wizard: $(sites_raw | jq -c . | cut -c1-400)"
+echo "lifecycle: wizard, login and site list ok, site $FIRST_SITE"
 
 # New containers on the same volumes: only what reached disk survives.
 if [ "$MONGO_IMAGE" = bundled ]; then
@@ -101,5 +117,5 @@ if [ "$MONGO_IMAGE" = bundled ]; then
 fi
 [ "$(info configured)" = true ] || fail "configuration lost after restart"
 login
-sites | grep -qx "$SITE" || fail "site lost after restart"
+sites | grep -qxF "$FIRST_SITE" || fail "site $FIRST_SITE lost after restart"
 echo "lifecycle: PASS $IMAGE on $MONGO_IMAGE"
