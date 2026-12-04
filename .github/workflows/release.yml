@@ -44,7 +44,7 @@ env:
   # that: the crawler signs the catalog, omada-release-watch verifies it on
   # load, and this workflow verifies omada-release-watch itself before
   # trusting anything it prints. See docs/ARCHITECTURE.md.
-  ORW_IMAGE: docker.io/jaturu/omada-release-watch
+  ORW_IMAGE: ghcr.io/jaturu/omada-release-watch
   ORW_IDENTITY: https://github.com/Jaturu/omada-release-watch/.github/workflows/image.yml@refs/heads/main
   OIDC_ISSUER: https://token.actions.githubusercontent.com
 
