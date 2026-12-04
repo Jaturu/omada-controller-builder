@@ -1,8 +1,8 @@
 name: release
 
 # One multi-arch build pushed by digest, scanned per platform, tagged only on
-# release. Main pushes and the scheduled discover run publish. Other branches
-# and dispatch build and scan but never tag.
+# release. Main pushes, the scheduled discover run and a pinned dispatch on
+# main publish. Other branches build and scan but never tag.
 # RENAMING THIS FILE BREAKS SIGNATURE VERIFICATION: the certificate binds
 # this path and ref, and consumers pin the result. See docs/ARCHITECTURE.md.
 on:
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       pin_version:
-        description: Build exactly this vendor version instead of the latest stable
+        description: Build exactly this vendor version instead of the latest stable. On main this publishes.
         required: false
       pin_kind:
         description: "Release kind for pin_version: stable or pre-release"
@@ -44,7 +44,7 @@ env:
   # that: the crawler signs the catalog, omada-release-watch verifies it on
   # load, and this workflow verifies omada-release-watch itself before
   # trusting anything it prints. See docs/ARCHITECTURE.md.
-  ORW_IMAGE: docker.io/jaturu/omada-release-watch
+  ORW_IMAGE: ghcr.io/jaturu/omada-release-watch
   ORW_IDENTITY: https://github.com/Jaturu/omada-release-watch/.github/workflows/image.yml@refs/heads/main
   OIDC_ISSUER: https://token.actions.githubusercontent.com
 
@@ -64,6 +64,7 @@ jobs:
       publish: ${{ steps.mode.outputs.publish }}
       action: ${{ steps.rel.outputs.action }}
       source_tag: ${{ steps.rel.outputs.source_tag }}
+      followup: ${{ steps.rel.outputs.followup }}
       platforms: ${{ steps.platforms.outputs.list }}
       platform_matrix: ${{ steps.platforms.outputs.matrix }}
 
@@ -93,6 +94,8 @@ jobs:
         run: |
           case "${{ github.event_name }}:${{ github.ref }}" in
             push:refs/heads/main|schedule:refs/heads/main) publish=true ;;
+            workflow_dispatch:refs/heads/main)
+              if [ -n "${{ github.event.inputs.pin_version }}" ]; then publish=true; else publish=false; fi ;;
             *) publish=false ;;
           esac
           echo "publish=${publish}" >> "$GITHUB_OUTPUT"
@@ -261,6 +264,19 @@ jobs:
             fi
           fi
 
+          # One run builds one version. When this run took stable and a newer
+          # pre-release also needs building, a pinned run on main follows.
+          followup=""
+          if [ "${kind}" = stable ] && [ -n "${BETA_VERSION}" ] && [ -n "${BETA_SHA}" ] \
+            && [ "${BETA_VERSION}" != "${STABLE_VERSION}" ] \
+            && [ "$(printf '%s\n%s\n' "${STABLE_VERSION}" "${BETA_VERSION}" | sort -V | tail -n1)" = "${BETA_VERSION}" ]; then
+            case "${EVENT}" in
+              push) followup="${BETA_VERSION}" ;;
+              schedule) [ "$(highest beta- "${BETA_VERSION}")" -gt 0 ] || followup="${BETA_VERSION}" ;;
+            esac
+          fi
+          [ -z "${followup}" ] || echo "Pre-release ${followup} follows in its own run."
+
           if [ "${action}" != "skip" ]; then
             case "${kind}" in pre-release) prefix=beta- ;; *) prefix=v ;; esac
             tag="${prefix}${version}-$(( $(highest "${prefix}" "${version}") + 1 ))"
@@ -274,6 +290,7 @@ jobs:
             echo "tag=${tag}"
             echo "action=${action}"
             echo "source_tag=${source_tag}"
+            echo "followup=${followup}"
           } >> "$GITHUB_OUTPUT"
           echo "Action: ${action}, ${version:-nothing} (${kind:-no kind}), tag ${tag:-none}"
 
@@ -946,6 +963,25 @@ jobs:
             failed=1
           done
           exit "${failed:-0}"
+
+  # Starts the pinned pre-release run chosen by resolve, after this run's
+  # own release work, so both the latest stable and the latest beta get built.
+  followup:
+    name: start the pre-release run
+    needs: [resolve, publish, retag]
+    if: ${{ !cancelled() && needs.resolve.outputs.followup != '' && needs.resolve.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the pinned run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.resolve.outputs.followup }}
+        run: |
+          gh workflow run release.yml -R "${{ github.repository }}" --ref main \
+            -f pin_version="${VERSION}" -f pin_kind=pre-release
+          echo "Started the ${VERSION} pre-release run."
 
   # A vendor release that went stable after shipping as a pre-release is the
   # same artifact. Promotion moves tags onto the digests already built for the

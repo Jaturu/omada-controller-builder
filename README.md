@@ -207,9 +207,9 @@ each):
 
 **validate**: builds and scans, then stops. Nothing is promoted, tagged or signed, and the
 image remains reachable only by digest. This is what proves an entrypoint or recipe change works before it reaches `main`.
-- Manual: `workflow_dispatch` from any branch other than `main`.
-- Manual, to validate a specific version such as a pre-release: `workflow_dispatch` with
-  `pin_version` set, and `pin_kind: pre-release` if applicable.
+- Manual: `workflow_dispatch` from any branch, without `pin_version` on `main`.
+- Manual, to validate a specific version such as a pre-release: `workflow_dispatch` from a branch
+  with `pin_version` set, and `pin_kind: pre-release` if applicable.
   ```bash
   gh workflow run release.yml --ref my-branch \
     -f pin_version=6.2.14.10 -f pin_kind=pre-release
@@ -218,8 +218,13 @@ image remains reachable only by digest. This is what proves an entrypoint or rec
 **release**: the real publish path. Always rebuilds the current latest vendor release, whether or
 not that version has been built before, so a fix that only changes the image recipe still reaches
 a real release.
-- Automatic: push/merge to `main`. Landing on `main` is deliberately the trigger, so there is no
-  manual equivalent.
+- Automatic: push/merge to `main`. Landing on `main` is deliberately the trigger. When the latest
+  pre-release is newer than stable, a pinned run for it starts after the stable build.
+- Manual, to ship one version now: `workflow_dispatch` on `main` with `pin_version` set.
+  ```bash
+  gh workflow run release.yml --ref main \
+    -f pin_version=6.4.0.41 -f pin_kind=pre-release
+  ```
 
 **discover**: catches a new TP-Link release nobody has pushed anything for. Publishes, but skips a
 version that already has a build tag. If a version this project already shipped as a pre-release
