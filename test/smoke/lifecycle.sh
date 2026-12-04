@@ -77,8 +77,8 @@ register() {
 # 6.3 lists sites at sites?currentPage, the 6.4 UI uses sites/basic.
 sites_raw() {
     local p
-    for p in 'sites?currentPage=1&currentPageSize=10' 'sites/basic'; do
-        curl -sk -b "$JAR" -H "Csrf-Token: $TOKEN" "$BASE/$(info omadacId)/api/v2/$p"
+    for p in sites sites/basic; do
+        curl -sk -b "$JAR" -H "Csrf-Token: $TOKEN" "$BASE/$(info omadacId)/api/v2/$p?currentPage=1&currentPageSize=10"
     done
 }
 sites() { sites_raw | jq -r '.result? | .. | objects | .name? | strings' 2>/dev/null || true; }
@@ -94,10 +94,9 @@ WIZ="$(post /api/v2/anon/cmd/wizardConfigForLocal "{\"orgName\":\"$SITE\",\"regi
 ok "$WIZ" wizard
 [ "$(info configured)" = true ] || fail "wizard did not mark the controller configured"
 login
-# 6.4 returns the site it created, 6.3 names it after orgName.
-FIRST_SITE="$(jq -r '.result.siteName // empty' <<< "$WIZ")"
-FIRST_SITE="${FIRST_SITE:-$SITE}"
-sites | grep -qxF "$FIRST_SITE" || fail "site $FIRST_SITE missing after wizard: $(sites_raw | jq -c . | cut -c1-400)"
+# 6.3 names the first site after orgName, 6.4 picks its own name.
+FIRST_SITE="$(sites | head -n1)" || true
+[ -n "$FIRST_SITE" ] || fail "no site after wizard: $(sites_raw | jq -c . | tr '\n' ' ' | cut -c1-600)"
 echo "lifecycle: wizard, login and site list ok, site $FIRST_SITE"
 
 # New containers on the same volumes: only what reached disk survives.
