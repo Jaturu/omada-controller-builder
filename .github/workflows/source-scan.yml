@@ -1,0 +1,35 @@
+name: source-scan
+
+# Release skips these paths and scans the source tree itself, so a push
+# touching only them gets the same secret and misconfig scan here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "helm/**"
+      - "k8s/**"
+      - "compose/**"
+      - "docs/**"
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SCANNERS_IMAGE: ghcr.io/jaturu/scanners:latest
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Pull the scanners image
+        run: |
+          docker pull --quiet "$SCANNERS_IMAGE"
+          ref="$(docker inspect --format '{{index .RepoDigests 0}}' "$SCANNERS_IMAGE")"
+          echo "SCANNERS_REF=${ref}" >> "$GITHUB_ENV"
+      - name: Trivy source scan (secrets and misconfig)
+        run: |
+          scripts/scan.sh trivy fs --scanners secret,misconfig --ignorefile .trivyignore.yaml \
+            --severity HIGH,CRITICAL --exit-code 1 .
