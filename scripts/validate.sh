@@ -48,6 +48,8 @@ kubectl kustomize k8s/overlays/example | kubectl apply --dry-run=client -f - > /
 echo "OK: k8s/overlays/example"
 kubectl kustomize k8s/overlays/external-mongodb | kubectl apply --dry-run=client -f - > /dev/null
 echo "OK: k8s/overlays/external-mongodb"
+kubectl kustomize k8s/overlays/adopt-existing | kubectl apply --dry-run=client -f - > /dev/null
+echo "OK: k8s/overlays/adopt-existing"
 
 echo
 echo "== Docker Compose (docker compose config) =="

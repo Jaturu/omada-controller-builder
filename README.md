@@ -150,6 +150,46 @@ All three run the bundled MongoDB by default and support an external one: set
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#bundled-mongodb) for how the controller reaches
 its database.
 
+### Adopting an existing release
+
+The chart can take over a controller already running in the cluster and keep its data, with
+values like [`examples/adopt-existing.yaml`](helm/omada-controller/examples/adopt-existing.yaml).
+Install it as release `omada-controller`: the StatefulSet, its `serviceName`, the Service and the
+selector labels (`app.kubernetes.io/name`, `app.kubernetes.io/instance`) are then all
+`omada-controller`. The pod runs as 508 with `fsGroup: 508`, the owner of existing Omada data.
+
+1. Take a backup from the controller. List the claims with `kubectl get pvc -n <ns>` and set
+   their names in `persistence.data.existingClaim` and `persistence.logs.existingClaim`. With
+   both set, the StatefulSet has no `volumeClaimTemplates`.
+2. Delete the old StatefulSet with `kubectl delete statefulset omada-controller -n <ns>`.
+   Kubernetes does not allow changing a StatefulSet's claim templates or selector in place.
+   Deleting it stops the controller and leaves its claims in place.
+3. If the Service or ServiceAccount named `omada-controller` was not created by a Helm release of
+   that name, mark each one that exists for Helm to adopt:
+
+   ```bash
+   kubectl label -n <ns> service/omada-controller serviceaccount/omada-controller \
+     app.kubernetes.io/managed-by=Helm
+   kubectl annotate -n <ns> service/omada-controller serviceaccount/omada-controller \
+     meta.helm.sh/release-name=omada-controller meta.helm.sh/release-namespace=<ns>
+   ```
+
+   A kept Service keeps its load balancer address. To pin it, set it in `service.annotations`,
+   for example `metallb.io/loadBalancerIPs` for MetalLB, or in `service.loadBalancerIP`.
+4. Install the chart:
+
+   ```bash
+   helm upgrade --install omada-controller helm/omada-controller -n <ns> \
+     -f helm/omada-controller/examples/adopt-existing.yaml
+   ```
+
+Without Helm, [`k8s/overlays/adopt-existing`](k8s/overlays/adopt-existing/) does the same with
+plain manifests: follow steps 1 and 2, then `kubectl apply -k` the overlay.
+
+`service.extraPorts` adds ports to both the Service and the container. The example adds the
+legacy device ports, 29811 to 29816 TCP and 19810 UDP (OLT discovery), which 6.3 and 6.4 still
+listen on for devices on older firmware.
+
 ## Building locally
 
 Needs Docker only. melange and apko run from pinned images, and there is no Dockerfile: melange
@@ -252,8 +292,8 @@ the findings no jar swap can fix.
 
 ## Validating changes locally
 
-Python tests run under pytest from the repo root, covering release selection and the release
-report renderer:
+Python tests run under pytest from the repo root, covering release selection, the release report
+renderer and `helm template` renders of the chart (skipped without `helm` on PATH):
 
 ```bash
 pytest

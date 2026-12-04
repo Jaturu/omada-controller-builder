@@ -1,0 +1,34 @@
+# Mounts existing claims in place of the claim templates, and adds the
+# legacy device ports that 6.3 and 6.4 still listen on.
+- op: remove
+  path: /spec/volumeClaimTemplates
+- op: add
+  path: /spec/template/spec/volumes
+  value:
+    - name: data
+      persistentVolumeClaim:
+        claimName: data-omada-controller-0
+    - name: logs
+      persistentVolumeClaim:
+        claimName: logs-omada-controller-0
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: manager-v1, containerPort: 29811, protocol: TCP}
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: adopt-v1, containerPort: 29812, protocol: TCP}
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: upgrade-v1, containerPort: 29813, protocol: TCP}
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: manager-v2, containerPort: 29814, protocol: TCP}
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: transfer-v2, containerPort: 29815, protocol: TCP}
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: rtty, containerPort: 29816, protocol: TCP}
+- op: add
+  path: /spec/template/spec/containers/0/ports/-
+  value: {name: olt-discovery, containerPort: 19810, protocol: UDP}

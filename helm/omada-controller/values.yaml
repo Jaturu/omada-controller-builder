@@ -43,6 +43,12 @@ securityContext: {}
 
 service:
   type: ClusterIP
+  labels: {}
+  # For example metallb.io/loadBalancerIPs: 192.0.2.10
+  annotations: {}
+  # Optional. Kubernetes deprecates this field, prefer the load balancer's
+  # own annotation where it has one.
+  loadBalancerIP: ""
   # Named ports, matching image/entrypoint's env-var-driven port config.
   # Override individual values to change what the app itself listens on.
   # This section stays in sync automatically via the env vars templated in
@@ -60,6 +66,19 @@ service:
     appDiscovery: 27001
     deviceDiscovery: 29810
     deviceMonitor: 29817
+  # More ports, each added to the Service and the container. protocol
+  # defaults to TCP. Names must be unique, 15 characters at most. 6.3 and
+  # 6.4 still listen on the legacy device ports below, which devices on
+  # older firmware use.
+  extraPorts: []
+  # extraPorts:
+  #   - {name: manager-v1, port: 29811}
+  #   - {name: adopt-v1, port: 29812}
+  #   - {name: upgrade-v1, port: 29813}
+  #   - {name: manager-v2, port: 29814}
+  #   - {name: transfer-v2, port: 29815}
+  #   - {name: rtty, port: 29816}
+  #   - {name: olt-discovery, port: 19810, protocol: UDP}
 
 # Two independent host lists. Management UI and guest captive portal are
 # different logical services even though they're the same pod/Service, and
@@ -77,16 +96,22 @@ ingress:
   #         pathType: Prefix
   portalHosts: []
 
+# existingClaim mounts a PersistentVolumeClaim that already exists in place
+# of the StatefulSet's claim template, and size, storageClassName and
+# accessModes are then ignored. With both volumes on existing claims the
+# StatefulSet has no volumeClaimTemplates. See examples/adopt-existing.yaml.
 persistence:
   # "Really don't lose this" volume: DB, config, generated assets.
   data:
     enabled: true
+    existingClaim: ""
     size: 10Gi
     storageClassName: ""
     accessModes: [ReadWriteOnce]
   # Lower-stakes volume.
   logs:
     enabled: true
+    existingClaim: ""
     size: 2Gi
     storageClassName: ""
     accessModes: [ReadWriteOnce]
@@ -138,9 +163,13 @@ serviceAccount:
   create: true
   name: ""
   annotations: {}
+  # The controller never calls the Kubernetes API, so the pod gets no token.
+  automount: false
 
 nodeSelector: {}
 tolerations: []
 affinity: {}
 
 podAnnotations: {}
+# Added to the pod template, next to the selector labels.
+podLabels: {}
