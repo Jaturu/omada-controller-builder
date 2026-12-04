@@ -143,6 +143,18 @@ them.
   [`k8s/`](k8s/)
 - **Docker Compose** (secondary/example): [`compose/docker-compose.yml`](compose/docker-compose.yml)
 
+The chart is published as a Helm repository and as a signed OCI artifact:
+
+```bash
+helm repo add omada-controller https://jaturu.github.io/omada-controller-builder
+helm install omada-controller omada-controller/omada-controller -f values.yaml
+
+helm install omada-controller oci://ghcr.io/jaturu/charts/omada-controller --version 0.4.0 -f values.yaml
+```
+
+Set `image.repository` (`ghcr.io/jaturu/omada-controller`) and `image.tag` in your values. A
+chart version bump on main publishes it to both.
+
 All three run the bundled MongoDB by default and support an external one: set
 `mongodb.external.uriSecretRef` in the chart, apply the
 [`k8s/overlays/external-mongodb`](k8s/overlays/external-mongodb/) overlay, or use
