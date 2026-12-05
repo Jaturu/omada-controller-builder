@@ -33,7 +33,7 @@ one data volume:
 docker run -d --name omada --stop-timeout 120 \
   -v omada-data:/opt/tplink/EAPController/data \
   -p 8043:8043 -p 8088:8088 -p 8843:8843 \
-  ghcr.io/jaturu/omada-controller:<tag>
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-5
 ```
 
 Then open `https://localhost:8043/` (self-signed certificate by default). Images are published to GHCR.
@@ -45,7 +45,7 @@ docker run -d --name omada --stop-timeout 120 \
   -v omada-data:/opt/tplink/EAPController/data \
   -e MONGODB_URI="mongodb://user:pass@mongo-host:27017/omada?authSource=omada" \
   -p 8043:8043 -p 8088:8088 -p 8843:8843 \
-  ghcr.io/jaturu/omada-controller:<tag>
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-5
 ```
 
 Before relying on it:
@@ -67,6 +67,25 @@ Before relying on it:
 
 See [Running notes](#running-notes) for networking and backups, and [Deploying](#deploying) for
 Helm, Kubernetes and Compose.
+
+### Available tags
+
+The newest image releases, newest first. The release workflow updates this table and the tags in
+the examples after every release. All releases, each with its vulnerability report, are on
+the [releases page](https://github.com/Jaturu/omada-controller-builder/releases).
+
+<!-- image-tags:start -->
+| Tag | Patched tag | Kind | Omada version | Published |
+|---|---|---|---|---|
+| [`beta-6.4.0.41-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-3) | `beta-6.4.0.41-3-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
+| [`v6.3.0.112-5`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-5) | `v6.3.0.112-5-patched` | Stable | 6.3.0.112 | 2026-12-05 |
+| [`beta-6.4.0.41-2`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-2) | `beta-6.4.0.41-2-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
+| [`v6.3.0.112-4`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-4) | `v6.3.0.112-4-patched` | Stable | 6.3.0.112 | 2026-12-04 |
+| [`v6.3.0.112-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-3) | `v6.3.0.112-3-patched` | Stable | 6.3.0.112 | 2026-12-04 |
+| [`beta-6.4.0.41-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-1) | `beta-6.4.0.41-1-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
+| [`v6.3.0.112-2`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-2) | `v6.3.0.112-2-patched` | Stable | 6.3.0.112 | 2026-12-04 |
+| [`v6.3.0.112-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-1) | `v6.3.0.112-1-patched` | Stable | 6.3.0.112 | 2026-12-03 |
+<!-- image-tags:end -->
 
 ## Image lines
 
@@ -93,7 +112,7 @@ trust. The signature binds the workflow that built the image, including its file
 cosign verify \
   --certificate-identity https://github.com/Jaturu/omada-controller-builder/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-1
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-5
 ```
 
 Pass that identity exactly rather than a pattern match. A regexp that accepts any workflow in the
@@ -107,14 +126,14 @@ To see what vendor artifact is inside an image, including the checksum the build
 against:
 
 ```bash
-docker run --rm --entrypoint cat ghcr.io/jaturu/omada-controller:v6.3.0.112-1 /OMADA-VERSION.txt
+docker run --rm --entrypoint cat ghcr.io/jaturu/omada-controller:v6.3.0.112-5 /OMADA-VERSION.txt
 ```
 
 The SBOM and both scan reports are attached to each platform digest as OCI referrers, and ship
 again as assets on the corresponding GitHub Release, which needs no tooling to read:
 
 ```bash
-oras discover --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-1
+oras discover --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-5
 ```
 
 What a signature here proves: this exact digest was built and signed by that workflow, on `main`,

@@ -9,7 +9,7 @@ and their gates.
 The original shell entrypoint supported a root mode with `PUID`/`PGID` remapping. It was replaced by
 a static Go binary, the image runs as UID 508 only, and it ships no shell, busybox or package
 manager. That removes a whole class of packages from every scan and every running container. A
-`-dev` variant adds busybox for debugging and is not meant for production.
+local build can also produce a `-dev` variant with busybox for debugging. It is never published.
 
 ## Two image lines
 
