@@ -9,6 +9,7 @@ README = f"""intro
     docker run ghcr.io/jaturu/omada-controller:<tag>
     cosign verify ghcr.io/jaturu/omada-controller:v6.3.0.112-1
     helm pull oci://ghcr.io/jaturu/charts/omada-controller
+    helm install x --set image.tag=v6.3.0.112-1
 
 {rt.START}
 old table
@@ -42,6 +43,7 @@ def test_rewrite_table_and_examples():
     assert "| [`beta-6.4.0.41-3`](https://github.com/o/r/releases/tag/beta-6.4.0.41-3) | `beta-6.4.0.41-3-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |" in out
     assert "| [`v6.3.0.112-4`](https://github.com/o/r/releases/tag/v6.3.0.112-4) | not published | Stable |" in out
     assert out.count("omada-controller:v6.3.0.112-5") == 2
+    assert "--set image.tag=v6.3.0.112-5\n" in out
     assert "<tag>" not in out
     assert "oci://ghcr.io/jaturu/charts/omada-controller\n" in out
     assert out.endswith("outro\n")
