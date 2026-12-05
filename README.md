@@ -123,11 +123,13 @@ Signing is recursive, so the manifest list and every platform manifest inside it
 signature. Verifying a single-architecture digest works, which is what an admission controller
 resolving a platform digest actually needs.
 
-To see what vendor artifact is inside an image, including the checksum the build verified it
-against:
+`/OMADA-VERSION.txt` names the vendor tarball inside an image and the checksum the build verified.
+The image has no shell or `cat`, so copy the file out of a stopped container:
 
 ```bash
-docker run --rm --entrypoint cat ghcr.io/jaturu/omada-controller:v6.3.0.112-6 /OMADA-VERSION.txt
+id=$(docker create ghcr.io/jaturu/omada-controller:v6.3.0.112-6)
+docker cp "$id:/OMADA-VERSION.txt" - | tar -xO
+docker rm "$id" > /dev/null
 ```
 
 The SBOM and both scan reports are attached to each platform digest as OCI referrers, and ship
