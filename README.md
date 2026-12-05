@@ -33,7 +33,7 @@ one data volume:
 docker run -d --name omada --stop-timeout 120 \
   -v omada-data:/opt/tplink/EAPController/data \
   -p 8043:8043 -p 8088:8088 -p 8843:8843 \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-6
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-7
 ```
 
 Then open `https://localhost:8043/` (self-signed certificate by default). Images are published to GHCR.
@@ -45,7 +45,7 @@ docker run -d --name omada --stop-timeout 120 \
   -v omada-data:/opt/tplink/EAPController/data \
   -e MONGODB_URI="mongodb://user:pass@mongo-host:27017/omada?authSource=omada" \
   -p 8043:8043 -p 8088:8088 -p 8843:8843 \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-6
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-7
 ```
 
 Before relying on it:
@@ -77,6 +77,7 @@ releases including their vulnerability reports are on the
 <!-- image-tags:start -->
 | Tag | Patched tag | Kind | Omada version | Published |
 |---|---|---|---|---|
+| [`v6.3.0.112-7`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-7) | `v6.3.0.112-7-patched` | Stable | 6.3.0.112 | 2026-12-05 |
 | [`beta-6.4.0.41-4`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-4) | `beta-6.4.0.41-4-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
 | [`v6.3.0.112-6`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-6) | `v6.3.0.112-6-patched` | Stable | 6.3.0.112 | 2026-12-05 |
 | [`beta-6.4.0.41-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-3) | `beta-6.4.0.41-3-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
@@ -86,7 +87,6 @@ releases including their vulnerability reports are on the
 | [`v6.3.0.112-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-3) | `v6.3.0.112-3-patched` | Stable | 6.3.0.112 | 2026-12-04 |
 | [`beta-6.4.0.41-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-1) | `beta-6.4.0.41-1-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
 | [`v6.3.0.112-2`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-2) | `v6.3.0.112-2-patched` | Stable | 6.3.0.112 | 2026-12-04 |
-| [`v6.3.0.112-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-1) | `v6.3.0.112-1-patched` | Stable | 6.3.0.112 | 2026-12-03 |
 <!-- image-tags:end -->
 
 ## Image lines
@@ -114,7 +114,7 @@ trust. The signature binds the workflow that built the image, including its file
 cosign verify \
   --certificate-identity https://github.com/Jaturu/omada-controller-builder/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-6
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-7
 ```
 
 Pass that identity exactly rather than a pattern match. A regexp that accepts any workflow in the
@@ -128,7 +128,7 @@ resolving a platform digest actually needs.
 The image has no shell or `cat`, so copy the file out of a stopped container:
 
 ```bash
-id=$(docker create ghcr.io/jaturu/omada-controller:v6.3.0.112-6)
+id=$(docker create ghcr.io/jaturu/omada-controller:v6.3.0.112-7)
 docker cp "$id:/OMADA-VERSION.txt" - | tar -xO
 docker rm "$id" > /dev/null
 ```
@@ -137,7 +137,7 @@ The SBOM and both scan reports are attached to each platform digest as OCI refer
 again as assets on the corresponding GitHub Release, which needs no tooling to read:
 
 ```bash
-oras discover --platform linux/amd64 --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-6
+oras discover --platform linux/amd64 --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-7
 ```
 
 What a signature here proves: this exact digest was built and signed by that workflow, on `main`,
@@ -171,14 +171,14 @@ The chart is published as a Helm repository and as a signed OCI artifact:
 ```bash
 helm repo add omada-controller https://jaturu.github.io/omada-controller-builder
 helm install omada-controller omada-controller/omada-controller \
-  --set image.repository=ghcr.io/jaturu/omada-controller --set image.tag=v6.3.0.112-6
+  --set image.repository=ghcr.io/jaturu/omada-controller --set image.tag=v6.3.0.112-7
 ```
 
 Or from the OCI registry:
 
 ```bash
 helm install omada-controller oci://ghcr.io/jaturu/charts/omada-controller \
-  --set image.repository=ghcr.io/jaturu/omada-controller --set image.tag=v6.3.0.112-6
+  --set image.repository=ghcr.io/jaturu/omada-controller --set image.tag=v6.3.0.112-7
 ```
 
 The chart has no default image, so always set `image.repository` and `image.tag`. A chart version
