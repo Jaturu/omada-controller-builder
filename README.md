@@ -70,9 +70,9 @@ Helm, Kubernetes and Compose.
 
 ### Available tags
 
-The newest image releases, newest first. The release workflow updates this table and the tags in
-the examples after every release. All releases, each with its vulnerability report, are on
-the [releases page](https://github.com/Jaturu/omada-controller-builder/releases).
+The release workflow updates this table and the tags in the examples after every release. All
+releases including their vulnerability reports are on the
+[releases page](https://github.com/Jaturu/omada-controller-builder/releases).
 
 <!-- image-tags:start -->
 | Tag | Patched tag | Kind | Omada version | Published |
@@ -124,18 +124,20 @@ Signing is recursive, so the manifest list and every platform manifest inside it
 signature. Verifying a single-architecture digest works, which is what an admission controller
 resolving a platform digest actually needs.
 
-To see what vendor artifact is inside an image, including the checksum the build verified it
-against:
+`/OMADA-VERSION.txt` names the vendor tarball inside an image and the checksum the build verified.
+The image has no shell or `cat`, so copy the file out of a stopped container:
 
 ```bash
-docker run --rm --entrypoint cat ghcr.io/jaturu/omada-controller:v6.3.0.112-6 /OMADA-VERSION.txt
+id=$(docker create ghcr.io/jaturu/omada-controller:v6.3.0.112-6)
+docker cp "$id:/OMADA-VERSION.txt" - | tar -xO
+docker rm "$id" > /dev/null
 ```
 
 The SBOM and both scan reports are attached to each platform digest as OCI referrers, and ship
 again as assets on the corresponding GitHub Release, which needs no tooling to read:
 
 ```bash
-oras discover --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-6
+oras discover --platform linux/amd64 --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-6
 ```
 
 What a signature here proves: this exact digest was built and signed by that workflow, on `main`,
@@ -168,13 +170,19 @@ The chart is published as a Helm repository and as a signed OCI artifact:
 
 ```bash
 helm repo add omada-controller https://jaturu.github.io/omada-controller-builder
-helm install omada-controller omada-controller/omada-controller -f values.yaml
-
-helm install omada-controller oci://ghcr.io/jaturu/charts/omada-controller --version 0.4.0 -f values.yaml
+helm install omada-controller omada-controller/omada-controller \
+  --set image.repository=ghcr.io/jaturu/omada-controller --set image.tag=v6.3.0.112-6
 ```
 
-Set `image.repository` (`ghcr.io/jaturu/omada-controller`) and `image.tag` in your values. A
-chart version bump on main publishes it to both.
+Or from the OCI registry:
+
+```bash
+helm install omada-controller oci://ghcr.io/jaturu/charts/omada-controller \
+  --set image.repository=ghcr.io/jaturu/omada-controller --set image.tag=v6.3.0.112-6
+```
+
+The chart has no default image, so always set `image.repository` and `image.tag`. A chart version
+bump on main publishes it to both.
 
 All three run the bundled MongoDB by default and support an external one: set
 `mongodb.external.uriSecretRef` in the chart, apply the
@@ -231,31 +239,40 @@ listen on for devices on older firmware.
 
 ## Building locally
 
-Needs Docker only. melange and apko run from pinned images, and there is no Dockerfile: melange
-packages the vendor tarball and the Go entrypoint as apks, and apko assembles one image per line
-from those apks and Wolfi's OpenJDK 21.
+Needs git, Docker and jq. melange and apko run from pinned images and there is no Dockerfile.
+melange packages the vendor tarball and the Go entrypoint as apks. apko assembles one image per
+line from those apks and Wolfi's OpenJDK 21.
+
+Run every command below from a clone of this repository:
 
 ```bash
-OMADA_VERSION=X.X.X.X \
-OMADA_TGZ_URL="https://static.tp-link.com/upload/software/.../Omada_Network_Application_vX.X.X.X_linux_x64_....tar.gz" \
-OMADA_TGZ_SHA256="<sha256 of that tarball>" \
-  wolfi/build.sh load
+git clone https://github.com/Jaturu/omada-controller-builder.git
+cd omada-controller-builder
+```
+
+Build the version pinned in `wolfi/omada-controller.yaml`:
+
+```bash
+wolfi/build.sh load
 ```
 
 This builds for x86_64 (`wolfi/build.sh load aarch64` for arm64) and loads
-`omada-wolfi:vendor-amd64` and `omada-wolfi:patched-amd64`, plus a `-dev` variant of each
-(`omada-wolfi:vendor-dev-amd64`) that adds busybox for debugging. Without the three variables it
-builds the version pinned in `wolfi/omada-controller.yaml`. Run a local image the same way as in
-the quick start.
+`omada-wolfi:vendor-amd64` and `omada-wolfi:patched-amd64`. It also loads a `-dev` variant of each
+(`omada-wolfi:vendor-dev-amd64`) that adds busybox for debugging. Run a local image the same way
+as in the quick start.
 
-Find a real URL and its hash together with:
+To build the latest stable release instead, take its version, URL and hash from the signed release
+catalog:
 
 ```bash
-omada-release-watch --latest --kind stable --platform linux --package tgz --json
+export $(docker run --rm ghcr.io/jaturu/omada-release-watch:latest \
+  --refresh --latest --kind stable --platform linux --package tgz --json \
+  | jq -r '.records[0] | "OMADA_VERSION=\(.version)", "OMADA_TGZ_URL=\(.download_url)", "OMADA_TGZ_SHA256=\(.sha256)"')
+wolfi/build.sh load
 ```
 
-Both are fields of the same catalog record. The plain (non-`--json`) output prints the download
-URL but not the hash. melange verifies the download against `OMADA_TGZ_SHA256`, so supply it.
+omada-release-watch verifies the catalog signature before it answers. melange then checks the
+download against `OMADA_TGZ_SHA256`.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the pieces fit together, and
 [its entrypoint section](docs/ARCHITECTURE.md#entrypoint-behavior) for what happens at start.
@@ -291,7 +308,7 @@ image remains reachable only by digest. This is what proves an entrypoint or rec
   with `pin_version` set, and `pin_kind: pre-release` if applicable.
   ```bash
   gh workflow run release.yml --ref my-branch \
-    -f pin_version=6.2.14.10 -f pin_kind=pre-release
+    -f pin_version=6.4.0.41 -f pin_kind=pre-release
   ```
 
 **release**: the real publish path. Always rebuilds the current latest vendor release, whether or
@@ -309,8 +326,7 @@ a real release.
 version that already has a build tag. If a version this project already shipped as a pre-release
 has since gone stable, the existing image is retagged rather than rebuilt, since it is the same
 artifact at the same digest.
-- Automatic: the weekly schedule, a few hours after the release catalog is refreshed.
-- Manual: `gh workflow run release.yml --ref main` with no inputs.
+- Automatic only: the weekly schedule, a few hours after the release catalog is refreshed.
 
 ## Known vulnerabilities
 
@@ -332,17 +348,19 @@ the findings no jar swap can fix.
 ## Validating changes locally
 
 Python tests run under pytest from the repo root, covering release selection, the release report
-renderer and `helm template` renders of the chart (skipped without `helm` on PATH):
+renderer and `helm template` renders of the chart (skipped without `helm` on PATH). They need
+pytest and pyyaml. With uv:
 
 ```bash
-pytest
+uvx --with pyyaml pytest
 ```
 
 [`scripts/validate.sh`](scripts/validate.sh) covers the packaging artifacts that tests can't:
 workflow YAML syntax, Helm lint plus renders in both MongoDB modes, a check that the chart's
 guards refuse a half-set Secret reference or a bundled database without a data volume, the k8s
-Kustomize builds, and `docker compose config` for both Compose files. All offline, with no live cluster or registry contact. It needs
-`python3` with pyyaml, `helm`, `kubectl` and `docker compose` on PATH.
+Kustomize builds, and `docker compose config` for both Compose files. It needs `python3` with pyyaml, `helm`, `kubectl`
+and `docker compose` on PATH. The k8s check runs `kubectl apply --dry-run=client`, which needs a
+reachable cluster in the current kubectl context. Everything else runs offline.
 
 [`test/smoke/smoke.sh`](test/smoke/smoke.sh) boots a built image against a throwaway MongoDB
 and fails unless the controller starts cleanly. CI runs it on every image line:

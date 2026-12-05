@@ -20,6 +20,7 @@ START = "<!-- image-tags:start -->"
 END = "<!-- image-tags:end -->"
 RELEASE_TAG = re.compile(r"^(v|beta-)(\d+(?:\.\d+)+)-(\d+)$")
 EXAMPLE = re.compile(re.escape(IMAGE) + r":(?:<tag>|(?:v|beta-)\d+(?:\.\d+)+-\d+)")
+HELM_TAG = re.compile(r"image\.tag=(?:v|beta-)\d+(?:\.\d+)+-\d+")
 
 
 def image_releases(releases: list[dict], tags: set[str]) -> list[dict]:
@@ -62,6 +63,7 @@ def rewrite(readme: str, rows: list[dict], repo: str) -> str:
     stable = next((r["tag"] for r in rows if r["kind"] == "Stable"), None)
     if stable:
         readme = EXAMPLE.sub(f"{IMAGE}:{stable}", readme)
+        readme = HELM_TAG.sub(f"image.tag={stable}", readme)
     return readme
 
 

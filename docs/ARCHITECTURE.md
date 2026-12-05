@@ -20,14 +20,16 @@ both from pinned melange and apko images, locally and in CI.
     [`VULNERABILITIES.md`](VULNERABILITIES.md).
   - `wolfi/omada-entrypoint.yaml` runs the entrypoint's Go tests and builds it as a static
     binary, `/usr/bin/omada-entrypoint`.
-- **images** (apko, two per line): `wolfi/omada-controller.apko.yaml` installs `omada-controller`,
-  the line's own package, the entrypoint and `openjdk-21-jre-headless`, and nothing else: no
-  shell, no busybox, no package manager. A local build also makes a `<line>-dev` image with
-  busybox for a shell to debug with. It is never published. apko writes the SBOM and a lock file that pins every package by version and checksum.
+- **images** (apko, one per line): `wolfi/omada-controller.apko.yaml` installs `omada-controller`,
+  the line's own package, the entrypoint and `mongod-8.0`, plus their dependencies such as
+  `openjdk-21-jre-headless`. There is no shell, no busybox and no package manager. A local build
+  also makes a `<line>-dev` image with busybox for a shell to debug with. It is never published.
+  apko writes a lock file that pins every package by version and checksum.
 
-Wolfi is a rolling distribution, so a rebuild picks up patched packages and two builds
-of one vendor version are not byte-identical. The lock file attached to each release, with the
-apks it names, is what reproduces a given image.
+Wolfi is a rolling distribution, so a rebuild picks up patched packages and two builds of one
+vendor version are not byte-identical. Each release carries its lines' lock files as
+`<line>.apko.lock.json`. The Omada and entrypoint apks they name are built in the same run and
+are not published.
 
 apko installs every file as root whatever owner the apk records, so `wolfi/build.sh` adds one
 apko `paths` entry per file of the Omada package, with owner 508 and the mode the apk recorded.
@@ -40,8 +42,7 @@ and refuses to build when the tarball's top-level directory name disagrees with 
 TP-Link's installer runs a local `mongod` next to the controller, and this image does the same by
 default. The `mongod-8.0` apk comes from this project's sibling Wolfi MongoDB build
 (`https://jaturu.github.io/mongodb-wolfi`, signed, key in the apko config), installed at
-`/usr/bin/mongod` with `bin/mongod` linked to it. The vendor packages require MongoDB below 8.1.
-The database lives in `data/db`, on the same volume as the rest of the controller's data.
+`/usr/bin/mongod` with `bin/mongod` linked to it. The database lives in `data/db`, on the same volume as the rest of the controller's data.
 
 The app would normally start `bin/mongod` itself, but it does that through `sh`, which the image
 does not have. The entrypoint starts `mongod` instead and points the app at it the same way as an
@@ -211,11 +212,11 @@ are kept as a run artifact for the release.
 `test/smoke/lifecycle.sh` on both architectures on the bundled MongoDB: the setup
 wizard, a login, and a graceful restart on the same volume, failing if `mongod` reports an
 unclean shutdown. It reports only, the gate does not read it. `scan` runs per line and per
-platform: an SBOM, then Grype and Trivy, each with the line's own gate (see
+platform: a Syft SBOM, then Grype and Trivy, each with the line's own gate (see
 [`VULNERABILITIES.md`](VULNERABILITIES.md)). Both scanners read the SBOM rather than the image.
 An image scan in Trivy skips files that an installed package owns, and the Omada apk owns every
-jar, so it would miss them all. Then the SBOM and both scan reports attached to the
-platform digest as OCI referrers (ORAS). The source scan (Trivy `secret,misconfig`) runs once, on
+jar, so it would miss them all. The SBOM and both scan reports are then attached to the platform
+digest as OCI referrers (ORAS). The source scan (Trivy `secret,misconfig`) runs once, on
 the vendor amd64 leg. Every leg records a verdict and uploads its reports even when it fails, so a
 failure leaves something to read.
 
@@ -231,7 +232,7 @@ digest-scoped, so a failure leaves no release behind and the run is safe to retr
 Only after that does publishing begin: claim the release number as a git tag, promote each line's
 digest to its tag on GHCR, and publish one release report covering every line. `held` then fails the run if the
 patched line was held back, so a blocked patched release is visible without delaying the vendor
-one. The release also carries each line's apko lock file as `<line>.apko.lock`.
+one. The release also carries each line's apko lock file as `<line>.apko.lock.json`.
 
 After a release or a promotion on `main`, `readme` rewrites the README's tag table and the tags in
 its examples from the releases and the registry's tags, with `scripts/readme_tags.py`, and commits
@@ -289,8 +290,7 @@ one place rather than at each guarded step.
   points at it.
 
 Version selection is always delegated to `omada-release-watch`, never re-derived here. That tool
-has dedicated, tested logic for what counts as latest, including edge cases it has already had to
-fix once.
+has dedicated, tested logic for what counts as latest.
 
 ### Tag scheme
 
@@ -316,9 +316,8 @@ be published in the same run that computes and claims its tag. Splitting "comput
 "publish the image" into two runs chained by the tag push does not work: the second run never
 fires.
 
-An unfiltered `push` trigger combined with `pull_request` builds every pull-request commit twice,
-once for each event. Filter `push` to the branches that actually publish and let `pull_request`
-own branch validation.
+The workflow has no `pull_request` trigger. A branch is validated with a `workflow_dispatch` run
+on it, and a pull request starts no build.
 
 ### Release reports
 
@@ -335,8 +334,8 @@ GitHub caps a release body at 125,000 characters, and publishing a page near tha
 with server errors. The summary is a few KB per line. The `gate` job renders it before anything
 is signed and fails the run over 100,000 characters, while nothing has been published yet.
 `scripts/publish-release.sh` retries server errors and finishes a release an earlier attempt half
-created. Nothing in the pipeline writes to the repository, so a build cannot trigger
-another build through its own output.
+created. The pipeline's own writes, the release tag and the README commit, use the Actions
+token, so they never start another build. The one run it starts on purpose is `followup`.
 
 Scanner-supplied text is escaped before it reaches the rendered page. Package names describe
 whatever is installed in the image, so they are treated as untrusted.
@@ -367,8 +366,7 @@ See [`helm/omada-controller/`](../helm/omada-controller/). Summary of the design
 - **StatefulSet**, not Deployment, `replicas: 1`: a stateful singleton, not horizontally
   scalable (vendor doesn't support clustering for this deployment model).
 - **Non-root only**: the pod runs as 508:508 with `fsGroup: 508`, no capabilities and
-  `allowPrivilegeEscalation: false`. Chart 0.2.0 removed `rootless.enabled` and `uidGid`, since
-  the image has no root mode.
+  `allowPrivilegeEscalation: false`.
 - **Dual probe strategy**: a generous `startupProbe` (first-run DB init is slow) against the
   HTTPS login page, then readiness without liveness once startup succeeds (avoids
   restart-looping a slow-but-healthy instance while still pulling a stuck pod out of Service
