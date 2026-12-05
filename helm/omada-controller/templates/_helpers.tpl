@@ -47,3 +47,15 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Ingress backend port: a Service port name or number, else the default name.
+*/}}
+{{- define "omada-controller.ingressPort" -}}
+{{- $port := index . 0 | default (index . 1) -}}
+{{- if kindIs "string" $port -}}
+name: {{ $port }}
+{{- else -}}
+number: {{ int $port }}
+{{- end -}}
+{{- end -}}
