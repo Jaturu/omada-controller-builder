@@ -22,8 +22,8 @@ both from pinned melange and apko images, locally and in CI.
     binary, `/usr/bin/omada-entrypoint`.
 - **images** (apko, two per line): `wolfi/omada-controller.apko.yaml` installs `omada-controller`,
   the line's own package, the entrypoint and `openjdk-21-jre-headless`, and nothing else: no
-  shell, no busybox, no package manager. The `<line>-dev` image adds busybox for a shell to debug
-  with. apko writes the SBOM and a lock file that pins every package by version and checksum.
+  shell, no busybox, no package manager. A local build also makes a `<line>-dev` image with
+  busybox for a shell to debug with. It is never published. apko writes the SBOM and a lock file that pins every package by version and checksum.
 
 Wolfi is a rolling distribution, so a rebuild picks up patched packages and two builds
 of one vendor version are not byte-identical. The lock file attached to each release, with the
@@ -155,8 +155,9 @@ example allows 70, enough for the JVM alone.
 
 ## CI/CD pipeline
 
-One workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml), in ten jobs:
-`resolve`, `apks`, `build`, `smoke`, `lifecycle`, `scan`, `gate`, `publish`, `held` and `retag`.
+One workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml), in twelve jobs:
+`resolve`, `apks`, `build`, `smoke`, `lifecycle`, `scan`, `gate`, `publish`, `held`, `followup`,
+`retag` and `readme`.
 
 A push to `main` that touches only `helm/`, `k8s/`, `compose/`, `docs/`, Markdown files or the
 pytest suites (`test/test_*.py`) does not
@@ -231,6 +232,10 @@ Only after that does publishing begin: claim the release number as a git tag, pr
 digest to its tag on GHCR, and publish one release report covering every line. `held` then fails the run if the
 patched line was held back, so a blocked patched release is visible without delaying the vendor
 one. The release also carries each line's apko lock file as `<line>.apko.lock`.
+
+After a release or a promotion on `main`, `readme` rewrites the README's tag table and the tags in
+its examples from the releases and the registry's tags, with `scripts/readme_tags.py`, and commits
+the result through the contents API. That commit is signed by GitHub and starts no workflow.
 
 ### Ordering and safety rules worth preserving
 
