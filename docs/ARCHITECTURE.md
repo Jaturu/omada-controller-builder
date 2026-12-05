@@ -158,7 +158,8 @@ example allows 70, enough for the JVM alone.
 One workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml), in ten jobs:
 `resolve`, `apks`, `build`, `smoke`, `lifecycle`, `scan`, `gate`, `publish`, `held` and `retag`.
 
-A push to `main` that touches only `helm/`, `k8s/`, `compose/`, `docs/` or Markdown files does not
+A push to `main` that touches only `helm/`, `k8s/`, `compose/`, `docs/`, Markdown files or the
+pytest suites (`test/test_*.py`) does not
 start it, since none of those go into the image.
 [`source-scan.yml`](../.github/workflows/source-scan.yml) runs the same Trivy secret and
 misconfiguration scan of the source tree on those pushes.

@@ -19,6 +19,7 @@ on:
       - "compose/**"
       - "docs/**"
       - "**.md"
+      - "test/test_*.py"
       - ".github/workflows/source-scan.yml"
       - ".github/workflows/chart.yml"
       - ".github/dependabot.yml"
