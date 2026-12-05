@@ -232,9 +232,16 @@ listen on for devices on older firmware.
 
 ## Building locally
 
-Needs Docker only. melange and apko run from pinned images, and there is no Dockerfile: melange
-packages the vendor tarball and the Go entrypoint as apks, and apko assembles one image per line
-from those apks and Wolfi's OpenJDK 21.
+Needs git, Docker and jq. melange and apko run from pinned images and there is no Dockerfile.
+melange packages the vendor tarball and the Go entrypoint as apks. apko assembles one image per
+line from those apks and Wolfi's OpenJDK 21.
+
+Run every command below from a clone of this repository:
+
+```bash
+git clone https://github.com/Jaturu/omada-controller-builder.git
+cd omada-controller-builder
+```
 
 ```bash
 OMADA_VERSION=X.X.X.X \
