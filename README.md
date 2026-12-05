@@ -243,21 +243,19 @@ git clone https://github.com/Jaturu/omada-controller-builder.git
 cd omada-controller-builder
 ```
 
+Build the version pinned in `wolfi/omada-controller.yaml`:
+
 ```bash
-OMADA_VERSION=X.X.X.X \
-OMADA_TGZ_URL="https://static.tp-link.com/upload/software/.../Omada_Network_Application_vX.X.X.X_linux_x64_....tar.gz" \
-OMADA_TGZ_SHA256="<sha256 of that tarball>" \
-  wolfi/build.sh load
+wolfi/build.sh load
 ```
 
 This builds for x86_64 (`wolfi/build.sh load aarch64` for arm64) and loads
-`omada-wolfi:vendor-amd64` and `omada-wolfi:patched-amd64`, plus a `-dev` variant of each
-(`omada-wolfi:vendor-dev-amd64`) that adds busybox for debugging. Without the three variables it
-builds the version pinned in `wolfi/omada-controller.yaml`. Run a local image the same way as in
-the quick start.
+`omada-wolfi:vendor-amd64` and `omada-wolfi:patched-amd64`. It also loads a `-dev` variant of each
+(`omada-wolfi:vendor-dev-amd64`) that adds busybox for debugging. Run a local image the same way
+as in the quick start.
 
-The signed release catalog has all three values. This exports them for the latest stable release
-and builds it:
+To build the latest stable release instead, take its version, URL and hash from the signed release
+catalog:
 
 ```bash
 export $(docker run --rm ghcr.io/jaturu/omada-release-watch:latest \
