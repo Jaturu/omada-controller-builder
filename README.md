@@ -249,14 +249,18 @@ This builds for x86_64 (`wolfi/build.sh load aarch64` for arm64) and loads
 builds the version pinned in `wolfi/omada-controller.yaml`. Run a local image the same way as in
 the quick start.
 
-Find a real URL and its hash together with:
+The signed release catalog has all three values. This exports them for the latest stable release
+and builds it:
 
 ```bash
-omada-release-watch --latest --kind stable --platform linux --package tgz --json
+export $(docker run --rm ghcr.io/jaturu/omada-release-watch:latest \
+  --refresh --latest --kind stable --platform linux --package tgz --json \
+  | jq -r '.records[0] | "OMADA_VERSION=\(.version)", "OMADA_TGZ_URL=\(.download_url)", "OMADA_TGZ_SHA256=\(.sha256)"')
+wolfi/build.sh load
 ```
 
-Both are fields of the same catalog record. The plain (non-`--json`) output prints the download
-URL but not the hash. melange verifies the download against `OMADA_TGZ_SHA256`, so supply it.
+omada-release-watch verifies the catalog signature before it answers. melange then checks the
+download against `OMADA_TGZ_SHA256`.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the pieces fit together, and
 [its entrypoint section](docs/ARCHITECTURE.md#entrypoint-behavior) for what happens at start.
