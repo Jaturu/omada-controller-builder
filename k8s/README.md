@@ -12,8 +12,9 @@ manifests as a base + overlay example, not a fully-featured parallel implementat
   applied. Create the real Secret separately (see that file's header) and never commit real
   credentials. [`mongo/`](mongo/) is an optional single-node MongoDB for it.
 - `overlays/adopt-existing/`: takes over a controller already running as `omada-controller`.
-  Mounts its existing claims in place of the claim templates, pins the load balancer address
-  with a MetalLB annotation, and adds the legacy device ports. Steps are in the main README,
+  Keeps an empty `serviceName`, mounts its existing claims in place of the claim templates,
+  pins the load balancer address with a MetalLB annotation, adds the legacy device ports, and
+  routes an Ingress to the HTTPS management port. Steps are in the main README,
   under Adopting an existing release.
 - `overlays/example/`: a real, working overlay that adds an Ingress (dual management/portal host
   lists) and an example cert-manager `Certificate`, and demonstrates

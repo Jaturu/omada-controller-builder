@@ -1,0 +1,20 @@
+# Management UI through the ingress controller to the HTTPS port (8043).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: omada-controller
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: omada.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: omada-controller
+                port:
+                  name: manage-https
