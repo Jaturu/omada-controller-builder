@@ -11,6 +11,7 @@ on:
       - "compose/**"
       - "docs/**"
       - "**.md"
+      - "test/test_*.py"
   workflow_dispatch:
 
 permissions:
