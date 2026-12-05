@@ -3,16 +3,17 @@
 ## `omada-fixture-6.2.14.11.dump`
 
 A `mongodump --archive --gzip` of an Omada Controller database, captured against
-vendor version 6.2.14.11. Consumed only by `test/parity/run-parity.sh`, which
-restores it into two controller instances and diffs their normalized API
-responses.
+vendor version 6.2.14.11. `test/smoke/smoke.sh` restores it in CI so 6.3 images
+run the vendor's 6.2 to 6.3 database upgrade. `test/parity/run-parity.sh` restores
+it into two controller instances and diffs their normalized API responses.
 
 Entirely lab-synthetic. It contains no real network data: no adopted devices, no
 real MAC addresses or serial numbers, and the only configured subnet is the
 vendor default. The controller is named `Omada Network Test`, the site
 `My Test Site`, the SSID `my_test_wireless`, and the portal user
-`portaltestuser`. Credentials in it are disposable and exist only so the parity
-harness can log in.
+`portaltestuser`. Its credentials are disposable. The admin login was not
+recorded, so the parity harness cannot log in to it until the fixture is rebuilt
+with a known one.
 
 **What parity actually covers with this fixture.** There are zero adopted
 devices, so `api/v2/sites/{site}/devices` returns empty on both sides of the

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints one image/build/jar-patches/<line>.txt entry, with the sha256 of the
+# Prints one image/build/jar-patches/<major.minor>/patched.txt entry, with the sha256 of the
 # replacement jar. Maven Central publishes sha1 but rarely sha256, so the jar
 # is downloaded, checked against Central's sha1, and hashed here.
 # Usage: scripts/jar-patch-line.sh <group.id> <artifact> <classifier|-> <from> <to>

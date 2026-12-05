@@ -47,9 +47,9 @@ Jar lists live in `image/build/jar-patches/<major>.<minor>/patched.txt`, one per
 - Tier 2: minor-version moves where the series TP-Link ships has no fix, such as Jackson 2.16 to
   2.18 on 6.3, Bouncy Castle 1.84 to 1.87, HttpCore 5.3 to 5.4 and lz4-java 1.10 to 1.11.
 
-Major-version moves are left out, such as Guava 32 to 33 or velocity-engine-core 2.3 to 2.4,
-since they are the swaps most likely to break TP-Link's code. Their findings are reviewed
-exceptions. Libraries without findings are left exactly as TP-Link ships them. A library family moves as one
+Major-version moves are left out, such as Guava 32 to 33, since they are the swaps most likely to
+break TP-Link's code. Their findings are reviewed exceptions. So is a copy of commons-io embedded
+inside velocity-engine-core 2.3, which has no jar of its own to swap. Libraries without findings are left exactly as TP-Link ships them. A library family moves as one
 set (all 35 Netty jars, every Spring Framework module, every Tomcat jar, all of Jackson), and the
 build fails if any jar of a touched family is left on its old version.
 
@@ -65,12 +65,11 @@ from a real report of its own scanner. A second check, `scripts/compare_findings
 patched line if it has any finding the vendor image does not, unless the advisory is listed in
 `image/build/jar-patches/accepted-findings.txt` as a reviewed trade-off.
 
-The one accepted today is Tomcat's CVE-2026-133325, a Critical in 10.1.62 and 11.0.28 to 11.0.29
-that the vendor's older Tomcat does not have. The lists briefly pinned 10.1.61 and 11.0.27 to stay
-outside that range, until two Critical and six High advisories against those releases were fixed
-only in 10.1.62 and 11.0.29. One exception is better than eight, so the lists pin 10.1.62 and
-11.0.29. Recheck at every vendor release, and drop the exception once Tomcat ships a release past
-that range.
+The one accepted is Tomcat's CVE-2026-133325, a Critical in 10.1.62 and 11.0.28 to 11.0.29 that
+the vendor's older Tomcat does not have. 10.1.61 and 11.0.27 avoid it but carry two Critical and six
+High advisories that only 10.1.62 and 11.0.29 fix. One exception is better than eight, so the lists
+pin 10.1.62 and 11.0.29. Recheck at every vendor release, and drop the exception once Tomcat ships
+a release past that range.
 
 ## How the lines are packaged
 
@@ -106,13 +105,16 @@ Scanners cannot tell whether the controller still works, so the patched line goe
    controller to report itself started, checks the management UI and the portal, and fails on any
    class-loading error in the logs. 6.3 starts on a 6.2 fixture so the vendor's database upgrade
    runs too. 6.4 refuses data that never ran 6.3, so it starts on an empty database.
-3. `test/parity/run-parity.sh`, which boots the vendor and patched images on the same fixture and
-   compares their API responses. The fixture has no adopted devices, so parity covers
-   configuration reads, not device traffic.
+3. `test/smoke/lifecycle.sh` in CI, which runs the setup wizard, a login and a restart on each
+   line and both architectures. It reports only and does not gate.
+
+`test/parity/run-parity.sh` boots the vendor and patched images on the same fixture and compares
+their API responses. It needs the fixture's admin login, which is not recorded, so it does not run
+in CI. The fixture has no adopted devices, so parity covers configuration reads, not device
+traffic.
 
 Device adoption and firmware upgrades go through Netty and port 8044, which none of the above
-exercise. That needs a real access point or switch on a lab network and is checked by hand before
-relying on a patched release.
+exercise. Testing them needs a real access point or switch on a lab network.
 
 Replacing jars leaves one cosmetic effect. TP-Link's starter jar lists every library by its exact
 filename in its manifest `Class-Path`, so Tomcat's jar scanner logs a "Failed to scan" warning for

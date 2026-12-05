@@ -939,6 +939,14 @@ jobs:
             crane tag "${IMAGE}@$(digest "$line")" "${TAG}$(suffix "$line")"
           done
 
+      - name: Download the lock files
+        if: needs.resolve.outputs.publish == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: wolfi-locks
+          path: /tmp/locks
+
       # The readable copy of what the gates saw. Run artifacts expire and an
       # ORAS attachment needs tooling. Non-blocking: the images are promoted,
       # signed and tagged by here, so a retry would build a different release.
@@ -952,6 +960,10 @@ jobs:
           . /tmp/lines.sh
           mapfile -t lines < <(publishing)
           bash scripts/release-notes.sh /tmp/artifacts /tmp/release "$TAG" "${lines[@]}"
+          for line in "${lines[@]}"; do
+            cp "/tmp/locks/${line}.lock.json" "/tmp/release/assets/${line}.apko.lock.json" \
+              || echo "::warning::no lock file for the ${line} line"
+          done
           flags=()
           [ "${KIND}" = pre-release ] && flags=(--prerelease)
           bash scripts/publish-release.sh "$TAG" /tmp/release/body.md /tmp/release/assets "${flags[@]}"
@@ -1113,6 +1125,8 @@ jobs:
           done
           mapfile -t lines < <(cut -d' ' -f1 /tmp/promote)
           bash scripts/release-notes.sh /tmp/artifacts /tmp/release "$TAG" "${lines[@]}"
+          gh release download "$SOURCE_TAG" --dir /tmp/release/assets --pattern '*.apko.lock.json' \
+            || echo "::warning::${SOURCE_TAG} has no lock files to carry over"
           bash scripts/publish-release.sh "$TAG" /tmp/release/body.md /tmp/release/assets
 
   # Points the README's tag table and examples at the newest releases. A
