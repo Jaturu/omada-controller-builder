@@ -70,8 +70,9 @@ Helm, Kubernetes and Compose.
 
 ### Available tags
 
-The release workflow updates this table and the tags in the examples after every release. All releases, each with its vulnerability report, are on
-the [releases page](https://github.com/Jaturu/omada-controller-builder/releases).
+The release workflow updates this table and the tags in the examples after every release. All
+releases including their vulnerability reports are on the
+[releases page](https://github.com/Jaturu/omada-controller-builder/releases).
 
 <!-- image-tags:start -->
 | Tag | Patched tag | Kind | Omada version | Published |
