@@ -166,9 +166,15 @@ its database.
 
 The chart can take over a controller already running in the cluster and keep its data, with
 values like [`examples/adopt-existing.yaml`](helm/omada-controller/examples/adopt-existing.yaml).
-Install it as release `omada-controller`: the StatefulSet, its `serviceName`, the Service and the
-selector labels (`app.kubernetes.io/name`, `app.kubernetes.io/instance`) are then all
-`omada-controller`. The pod runs as 508 with `fsGroup: 508`, the owner of existing Omada data.
+Install it as release `omada-controller`: the StatefulSet, the Service and the selector labels
+(`app.kubernetes.io/name`, `app.kubernetes.io/instance`) are then all `omada-controller`. The pod
+runs as 508 with `fsGroup: 508`, the owner of existing Omada data.
+
+Kubernetes can't change a StatefulSet's `serviceName` in place. It defaults to the release's full
+name. Set `statefulset.serviceName` to the existing one, `""` included, so the StatefulSet can be
+upgraded in place. When the claim templates and selector also match, step 2 is not needed.
+`ingress.backendPort` picks the Service port the management hosts route to, for example `8043`
+with an HTTPS backend annotation, and `ingress.portalBackendPort` does the same for the portal.
 
 1. Take a backup from the controller. List the claims with `kubectl get pvc -n <ns>` and set
    their names in `persistence.data.existingClaim` and `persistence.logs.existingClaim`. With

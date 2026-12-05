@@ -1,10 +1,11 @@
 # Takes over a running controller's claims and keeps its load balancer
-# address. Steps: README.md, Deploying. Set the claim names and address.
+# address. Steps: README.md, Deploying. Set the claim names, address and host.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
   - ../../base
+  - ingress.yaml
 
 patches:
   - path: statefulset-patch.yaml

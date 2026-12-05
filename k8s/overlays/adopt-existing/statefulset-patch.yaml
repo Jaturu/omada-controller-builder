@@ -1,5 +1,9 @@
-# Mounts existing claims in place of the claim templates, and adds the
-# legacy device ports that 6.3 and 6.4 still listen on.
+# Matches the existing serviceName, which can't change in place, mounts
+# existing claims in place of the claim templates, and adds the legacy
+# device ports that 6.3 and 6.4 still listen on.
+- op: replace
+  path: /spec/serviceName
+  value: ""
 - op: remove
   path: /spec/volumeClaimTemplates
 - op: add

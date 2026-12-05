@@ -88,6 +88,13 @@ ingress:
   className: ""
   annotations: {}
   tls: []
+  # Service port, by name or number, the management hosts route to. Empty
+  # means manage-http. For example manage-https or 8043, with the
+  # controller's backend-protocol HTTPS annotation.
+  backendPort: ""
+  # Same for the portal hosts. Empty means portal-http, or manage-http
+  # when the two share a port.
+  portalBackendPort: ""
   managementHosts: []
   # managementHosts:
   #   - host: omada.example.com
@@ -95,6 +102,12 @@ ingress:
   #       - path: /
   #         pathType: Prefix
   portalHosts: []
+
+# Kubernetes can't change a StatefulSet's serviceName in place. Unset, it
+# is the release's full name. Set it, "" included, to match a StatefulSet
+# that already exists.
+statefulset: {}
+#   serviceName: ""
 
 # existingClaim mounts a PersistentVolumeClaim that already exists in place
 # of the StatefulSet's claim template, and size, storageClassName and

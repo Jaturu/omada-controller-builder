@@ -40,10 +40,10 @@ def ports(items, key):
     return {(p["name"], p[key], p.get("protocol", "TCP")) for p in items}
 
 
-def assert_identity(objs):
+def assert_identity(objs, service_name=NAME):
     sts, svc = objs["StatefulSet"], objs["Service"]
     assert sts["metadata"]["name"] == NAME
-    assert sts["spec"]["serviceName"] == NAME
+    assert sts["spec"]["serviceName"] == service_name
     assert sts["spec"]["selector"]["matchLabels"] == SELECTOR
     assert svc["metadata"]["name"] == NAME
     assert svc["spec"]["selector"] == SELECTOR
@@ -64,7 +64,8 @@ def test_default_uses_claim_templates():
 
 def test_adopt_example():
     objs = render("-f", str(ADOPT))
-    assert_identity(objs)
+    assert_identity(objs, service_name="")
+    assert backend_port(objs) == {"number": 8043}
     sts, svc = objs["StatefulSet"], objs["Service"]
     assert "volumeClaimTemplates" not in sts["spec"]
     pod = sts["spec"]["template"]["spec"]
@@ -109,3 +110,33 @@ def test_labels_and_token():
     assert objs["Service"]["metadata"]["labels"]["team"] == "net"
     assert pod["spec"]["automountServiceAccountToken"] is False
     assert objs["StatefulSet"]["spec"]["selector"]["matchLabels"] == SELECTOR
+
+
+INGRESS = [
+    "--set", "ingress.enabled=true",
+    "--set", "ingress.managementHosts[0].host=omada.example.com",
+    "--set", "ingress.managementHosts[0].paths[0].path=/",
+    "--set", "ingress.managementHosts[0].paths[0].pathType=Prefix",
+]
+
+
+def backend_port(objs):
+    path = objs["Ingress"]["spec"]["rules"][0]["http"]["paths"][0]
+    return path["backend"]["service"]["port"]
+
+
+def test_service_name_defaults_to_fullname():
+    objs = render(*INGRESS)
+    assert objs["StatefulSet"]["spec"]["serviceName"] == NAME
+    assert backend_port(objs) == {"name": "manage-http"}
+
+
+def test_service_name_empty():
+    sts = render("--set-string", "statefulset.serviceName=")["StatefulSet"]
+    assert sts["spec"]["serviceName"] == ""
+
+
+def test_ingress_backend_port():
+    assert backend_port(render(*INGRESS, "--set", "ingress.backendPort=8043")) == {"number": 8043}
+    assert backend_port(render(*INGRESS, "--set", "ingress.backendPort=manage-https")) == {
+        "name": "manage-https"}

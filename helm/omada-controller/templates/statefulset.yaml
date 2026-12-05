@@ -10,7 +10,12 @@ spec:
   # Stateful singleton, not horizontally scalable. The vendor doesn't
   # support clustering for this deployment model. See docs/ARCHITECTURE.md.
   replicas: 1
+  {{- $sts := .Values.statefulset | default dict }}
+  {{- if hasKey $sts "serviceName" }}
+  serviceName: {{ $sts.serviceName | quote }}
+  {{- else }}
   serviceName: {{ include "omada-controller.fullname" . }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "omada-controller.selectorLabels" . | nindent 6 }}

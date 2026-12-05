@@ -2,7 +2,11 @@
 # omada-controller on existing claims. Steps: README.md, Deploying.
 image:
   repository: ghcr.io/jaturu/omada-controller
-  tag: v6.3.0.112-2
+  tag: v6.3.0.112-4
+
+# Match the existing StatefulSet's serviceName, which can't change in place.
+statefulset:
+  serviceName: ""
 
 persistence:
   data:
@@ -22,6 +26,18 @@ service:
     - {name: transfer-v2, port: 29815}
     - {name: rtty, port: 29816}
     - {name: olt-discovery, port: 19810, protocol: UDP}
+
+# Management UI through the ingress controller to the HTTPS port.
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+  backendPort: 8043
+  managementHosts:
+    - host: omada.example.com
+      paths:
+        - {path: /, pathType: Prefix}
 
 resources:
   limits:

@@ -39,7 +39,7 @@ spec:
               service:
                 name: {{ include "omada-controller.fullname" $ }}
                 port:
-                  name: manage-http
+                  {{- include "omada-controller.ingressPort" (list $.Values.ingress.backendPort "manage-http") | nindent 18 }}
           {{- end }}
     {{- end }}
     {{- range .Values.ingress.portalHosts }}
@@ -53,7 +53,7 @@ spec:
               service:
                 name: {{ include "omada-controller.fullname" $ }}
                 port:
-                  name: {{ ternary "portal-http" "manage-http" (ne (int $.Values.service.ports.portalHttp) (int $.Values.service.ports.manageHttp)) }}
+                  {{- include "omada-controller.ingressPort" (list $.Values.ingress.portalBackendPort (ternary "portal-http" "manage-http" (ne (int $.Values.service.ports.portalHttp) (int $.Values.service.ports.manageHttp)))) | nindent 18 }}
           {{- end }}
     {{- end }}
 {{- end -}}
