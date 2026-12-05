@@ -33,7 +33,7 @@ one data volume:
 docker run -d --name omada --stop-timeout 120 \
   -v omada-data:/opt/tplink/EAPController/data \
   -p 8043:8043 -p 8088:8088 -p 8843:8843 \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-5
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-6
 ```
 
 Then open `https://localhost:8043/` (self-signed certificate by default). Images are published to GHCR.
@@ -45,7 +45,7 @@ docker run -d --name omada --stop-timeout 120 \
   -v omada-data:/opt/tplink/EAPController/data \
   -e MONGODB_URI="mongodb://user:pass@mongo-host:27017/omada?authSource=omada" \
   -p 8043:8043 -p 8088:8088 -p 8843:8843 \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-5
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-6
 ```
 
 Before relying on it:
@@ -77,6 +77,7 @@ the [releases page](https://github.com/Jaturu/omada-controller-builder/releases)
 <!-- image-tags:start -->
 | Tag | Patched tag | Kind | Omada version | Published |
 |---|---|---|---|---|
+| [`v6.3.0.112-6`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-6) | `v6.3.0.112-6-patched` | Stable | 6.3.0.112 | 2026-12-05 |
 | [`beta-6.4.0.41-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-3) | `beta-6.4.0.41-3-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
 | [`v6.3.0.112-5`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-5) | `v6.3.0.112-5-patched` | Stable | 6.3.0.112 | 2026-12-05 |
 | [`beta-6.4.0.41-2`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-2) | `beta-6.4.0.41-2-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
@@ -112,7 +113,7 @@ trust. The signature binds the workflow that built the image, including its file
 cosign verify \
   --certificate-identity https://github.com/Jaturu/omada-controller-builder/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/jaturu/omada-controller:v6.3.0.112-5
+  ghcr.io/jaturu/omada-controller:v6.3.0.112-6
 ```
 
 Pass that identity exactly rather than a pattern match. A regexp that accepts any workflow in the
@@ -126,14 +127,14 @@ To see what vendor artifact is inside an image, including the checksum the build
 against:
 
 ```bash
-docker run --rm --entrypoint cat ghcr.io/jaturu/omada-controller:v6.3.0.112-5 /OMADA-VERSION.txt
+docker run --rm --entrypoint cat ghcr.io/jaturu/omada-controller:v6.3.0.112-6 /OMADA-VERSION.txt
 ```
 
 The SBOM and both scan reports are attached to each platform digest as OCI referrers, and ship
 again as assets on the corresponding GitHub Release, which needs no tooling to read:
 
 ```bash
-oras discover --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-5
+oras discover --format tree ghcr.io/jaturu/omada-controller:v6.3.0.112-6
 ```
 
 What a signature here proves: this exact digest was built and signed by that workflow, on `main`,
