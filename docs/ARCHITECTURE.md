@@ -263,8 +263,9 @@ Three modes, selected by trigger rather than by a flag someone has to remember t
 computes a `publish` decision that every publishing step reads, so adding a trigger is a change in
 one place rather than at each guarded step.
 
-- **validate**: a `workflow_dispatch` from any branch other than `main`, or one on `main` without
-  a `pin_version`. Builds and scans with the real blocking gates, then stops, leaving the index
+- **validate**: a push to `main`, a `workflow_dispatch` from any branch other than `main`, or one
+  on `main` without `publish` or `pin_version`. Merges are built and scanned on every push but
+  released only on purpose, so a day of merges does not pile up release numbers. Builds and scans with the real blocking gates, then stops, leaving the index
   reachable only by digest.
   Never promoted, tagged or signed. This is what catches a broken entrypoint, melange or apko
   recipe, or `install.sh` change before it reaches `main`, and with a pin it can validate a chosen
@@ -272,10 +273,10 @@ one place rather than at each guarded step.
 - **pinned release**: a `workflow_dispatch` on `main` with `pin_version` set. Builds exactly that
   version and publishes it like a release. This is how a pre-release ships on demand, and it is the
   run the other two modes start when a pre-release also needs building.
-- **release**: a push to `main`. Always rebuilds the latest stable vendor release, whether or not
-  that version has been built before, because landing on `main` is itself the build signal. This is
-  how a fix that changes only the image recipe reaches a real release without waiting for the
-  vendor to ship anything. When the catalog's latest pre-release is newer than stable, a pinned
+- **release**: a `workflow_dispatch` on `main` with `publish` ticked. Always rebuilds the latest
+  stable vendor release, whether or not that version has been built before. This is how a fix that
+  changes only the image recipe reaches a real release without waiting for the vendor to ship
+  anything. When the catalog's latest pre-release is newer than stable, a pinned
   release run for it follows, so the recipe change reaches the beta too.
 - **discover**: the weekly schedule, a few hours after the release catalog refreshes. Publishes,
   but skips a version that already has a build tag. Stable and pre-release are resolved as separate

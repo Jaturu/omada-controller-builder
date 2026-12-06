@@ -33,6 +33,9 @@ instead of once per line.
 
 ## Immutable release tags
 
-Release tags are never overwritten. Each build of a vendor version gets the next build number, a
-push to `main` always builds the latest stable release, and a pre-release that goes stable is
-promoted by moving tags onto the already signed digest instead of being rebuilt.
+Release tags are never overwritten. Each build of a vendor version gets the next build number. A
+pre-release that goes stable is promoted by moving tags onto the already signed digest instead of
+being rebuilt.
+
+A merge to `main` builds and scans but does not release. Releases come from the weekly discover
+run or a manual dispatch on `main`, so several merges in a day do not each add a build number.

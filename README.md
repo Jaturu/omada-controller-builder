@@ -299,7 +299,9 @@ each):
 
 **validate**: builds and scans, then stops. Nothing is promoted, tagged or signed, and the
 image remains reachable only by digest. This is what proves an entrypoint or recipe change works before it reaches `main`.
-- Manual: `workflow_dispatch` from any branch, without `pin_version` on `main`.
+- Automatic: push/merge to `main`. Every merge is built and scanned but not released.
+- Manual: `workflow_dispatch` from any branch. On `main` this needs neither `publish` nor
+  `pin_version`.
 - Manual, to validate a specific version such as a pre-release: `workflow_dispatch` from a branch
   with `pin_version` set, and `pin_kind: pre-release` if applicable.
   ```bash
@@ -310,8 +312,11 @@ image remains reachable only by digest. This is what proves an entrypoint or rec
 **release**: the real publish path. Always rebuilds the current latest vendor release, whether or
 not that version has been built before, so a fix that only changes the image recipe still reaches
 a real release.
-- Automatic: push/merge to `main`. Landing on `main` is deliberately the trigger. When the latest
-  pre-release is newer than stable, a pinned run for it starts after the stable build.
+- Manual, to release the latest stable: `workflow_dispatch` on `main` with `publish` ticked. When
+  the latest pre-release is newer than stable, a pinned run for it starts after the stable build.
+  ```bash
+  gh workflow run release.yml --ref main -f publish=true
+  ```
 - Manual, to ship one version now: `workflow_dispatch` on `main` with `pin_version` set.
   ```bash
   gh workflow run release.yml --ref main \
