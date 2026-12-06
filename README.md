@@ -23,6 +23,22 @@ Security is the first priority. This project addresses it with:
   checksum.
 - **Prompt updates.** New TP-Link releases are discovered and built automatically.
 
+<!-- security-table:start -->
+**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.** Every stock base below carries only part of that stack and still has findings.
+
+| Image | Part | Critical | High | Medium | Low |
+|---|---|---|---|---|---|
+| `omada-controller:v6.3.0.112-7` | Jars bundled by TP-Link | 21 | 69 | 57 | 6 |
+|  | **Base: Wolfi, Java 21 (headless), MongoDB 8.0** | **0** | **0** | **0** | **0** |
+| `omada-controller:v6.3.0.112-7-patched` | Jars, vulnerable ones swapped | 3 | 4 | 11 | 2 |
+| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 0 | 34 | 6 |
+| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 1 | 34 | 66 | 11 |
+| `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
+| `mongo:8.0` | Base: MongoDB 8.0 | 0 | 3 | 48 | 5 |
+
+Known vulnerabilities for linux/amd64, scanned by Grype on 2026-12-06 and each CVE counted once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
+<!-- security-table:end -->
+
 ## Quick start
 
 **WARNING: never run a pre-release against a production database. Omada's database migrations only
@@ -296,7 +312,7 @@ attached to the platform digests (ORAS), and only then a release tag. See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#cicd-pipeline) for the full design.
 
 `.github/workflows/rescan.yml` re-scans the newest stable release weekly and after every release.
-It updates the badges, the table under [Known vulnerabilities](#known-vulnerabilities) and
+It updates the badges, the comparison table above Quick start and
 [`docs/security-status.md`](docs/security-status.md).
 
 The vendor artifact arrives through a signed chain rather than on trust: the sibling
@@ -348,22 +364,6 @@ The patched line shows how many of those findings a library update alone would c
 built for the maintainer's own testing.
 It is not supported by TP-Link or by this project, and must not be used in production. Use the
 vendor line.
-
-<!-- security-table:start -->
-**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.** Every stock base below carries only part of that stack and still has findings.
-
-| Image | Part | Critical | High | Medium | Low |
-|---|---|---|---|---|---|
-| `omada-controller:v6.3.0.112-7` | Jars bundled by TP-Link | 21 | 69 | 57 | 6 |
-|  | **Base: Wolfi, Java 21 (headless), MongoDB 8.0** | **0** | **0** | **0** | **0** |
-| `omada-controller:v6.3.0.112-7-patched` | Jars, vulnerable ones swapped | 3 | 4 | 11 | 2 |
-| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 0 | 34 | 6 |
-| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 1 | 34 | 66 | 11 |
-| `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
-| `mongo:8.0` | Base: MongoDB 8.0 | 0 | 3 | 48 | 5 |
-
-Known vulnerabilities for linux/amd64, scanned by Grype on 2026-12-06 and each CVE counted once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
-<!-- security-table:end -->
 
 [Compare the vendor and patched findings for the latest release](https://github.com/Jaturu/omada-controller-builder/releases/latest).
 The release page summarizes both lines, and the attached `release-report.md` lists every finding.
