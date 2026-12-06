@@ -65,6 +65,15 @@ def test_table_names_an_image_once_and_escapes_pipes():
     assert "b\\|c" in lines[4]
 
 
+def test_clean_base_is_bolded_and_called_out():
+    zero, some = rs.count([]), {"Critical": 0, "High": 0, "Medium": 3, "Low": 0}
+    rows = [("a:1", rs.OWN_BASE, zero), ("ubuntu", "Base: Ubuntu", some)]
+    assert "| **0** | **0** |" in rs.table(rows)[2]
+    assert "Every stock base below" in rs.lead(rows)[0]
+    assert "Every stock base" not in rs.lead([rows[0], ("x", "Base: X", zero)])[0]
+    assert rs.lead([("a:1", rs.OWN_BASE, some)]) == []
+
+
 def test_replace_block_refuses_missing_markers():
     with pytest.raises(ValueError):
         rs.replace_block("no markers", "x")

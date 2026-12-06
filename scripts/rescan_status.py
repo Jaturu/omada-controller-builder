@@ -17,6 +17,7 @@ from render_release_report import SEVERITY_ORDER, cell, normalize_timestamp
 COLUMNS = ("Critical", "High", "Medium", "Low")
 ISSUE_SEVERITIES = ("Critical", "High")
 JARS = "java-archive"
+OWN_BASE = "Base: Wolfi, Java 21 (headless), MongoDB 8.0"
 
 README_START = "<!-- security-table:start -->"
 README_END = "<!-- security-table:end -->"
@@ -91,13 +92,29 @@ def table(rows: list[tuple[str, str, dict[str, int]]]) -> list[str]:
     for image, part, counts in rows:
         name = "" if image == previous else f"`{cell(image)}`"
         previous = image
-        out.append(f"| {name} | {cell(part)} | " + " | ".join(str(counts[c]) for c in COLUMNS) + " |")
+        values = [str(counts[c]) for c in COLUMNS]
+        label = cell(part)
+        if part == OWN_BASE and not any(counts.values()):
+            label, values = f"**{label}**", [f"**{v}**" for v in values]
+        out.append(f"| {name} | {label} | " + " | ".join(values) + " |")
     return out
+
+
+def lead(rows) -> list[str]:
+    """A line above the table when this project's base has no known findings."""
+    own = next((counts for _, part, counts in rows if part == OWN_BASE), None)
+    if own is None or any(own.values()):
+        return []
+    line = "**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.**"
+    others = [counts for _, part, counts in rows if part.startswith("Base:") and part != OWN_BASE]
+    if others and all(any(c.values()) for c in others):
+        line += " Every stock base below carries only part of that stack and still has findings."
+    return [line, ""]
 
 
 def readme_block(rows, scanned: str) -> str:
     when = f" on {scanned[:10]}" if scanned else ""
-    return "\n".join(table(rows) + [
+    return "\n".join(lead(rows) + table(rows) + [
         "",
         f"Known vulnerabilities for linux/amd64, scanned by Grype{when} and each CVE counted "
         "once. The other rows are stock bases that could stand in for part of this image. "
@@ -173,6 +190,7 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
         "",
         "linux/amd64, all scanned in the same run against the same database.",
         "",
+        *lead(rows),
         *table(rows),
         "",
         "## Base",
@@ -252,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     name = args.image.rsplit("/", 1)[-1]
     rows = [
         (f"{name}:{args.tag}", "Jars bundled by TP-Link", count(findings(vendor, "jars"))),
-        (f"{name}:{args.tag}", "Base: Wolfi, Java 21 (headless), MongoDB 8.0", count(findings(vendor, "base"))),
+        (f"{name}:{args.tag}", OWN_BASE, count(findings(vendor, "base"))),
         (f"{name}:{args.tag}-patched", "Jars, vulnerable ones swapped", count(findings(patched, "jars"))),
     ]
     for entry in args.reference:
