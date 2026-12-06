@@ -160,11 +160,18 @@ One workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml
 `resolve`, `apks`, `build`, `smoke`, `lifecycle`, `scan`, `gate`, `publish`, `held`, `followup`,
 `retag` and `readme`.
 
-A push to `main` that touches only `helm/`, `k8s/`, `compose/`, `docs/`, Markdown files or the
-pytest suites (`test/test_*.py`) does not
+A push to `main` that touches only `helm/`, `k8s/`, `compose/`, `docs/`, Markdown files, the
+pytest suites (`test/test_*.py`) or the rescan files does not
 start it, since none of those go into the image.
 [`source-scan.yml`](../.github/workflows/source-scan.yml) runs the same Trivy secret and
 misconfiguration scan of the source tree on those pushes.
+
+[`rescan.yml`](../.github/workflows/rescan.yml) runs weekly and after each successful release. It
+re-scans the SBOMs attached to the newest stable release with Grype, builds and scans the
+reference images in `scripts/reference-images.sh`, and runs `scripts/rescan_status.py`. That
+rewrites `docs/security-status.md`, the badge files and the README comparison table in one commit
+through the Actions token. A High or Critical base finding with a fix opens an issue, which the
+next re-scan closes once the finding is gone. It never blocks anything.
 
 Renaming that file breaks signature verification. The keyless certificate binds the workflow path
 and ref, so the public verification identity is
