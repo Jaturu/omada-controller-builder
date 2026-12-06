@@ -54,7 +54,7 @@ def newest_per_version(rows: list[dict]) -> list[dict]:
 
 def table(rows: list[dict], repo: str) -> str:
     lines = [
-        "| Tag | Patched tag | Kind | Omada version | Published |",
+        "| Vendor tag | Patched tag | Kind | Omada version | Published |",
         "|---|---|---|---|---|",
     ]
     for r in rows[:ROWS]:
