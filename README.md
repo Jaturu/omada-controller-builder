@@ -92,7 +92,7 @@ Helm, Kubernetes and Compose.
 ### Available tags
 
 The release workflow updates this table and the tags in the examples after every release. It
-lists the newest build of each version per day. All
+lists the newest build of each Omada version. All
 releases including their vulnerability reports are on the
 [releases page](https://github.com/Jaturu/omada-controller-builder/releases).
 
@@ -101,9 +101,6 @@ releases including their vulnerability reports are on the
 |---|---|---|---|---|
 | [`beta-6.4.0.41-5`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-5) | `beta-6.4.0.41-5-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
 | [`v6.3.0.112-7`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-7) | `v6.3.0.112-7-patched` | Stable | 6.3.0.112 | 2026-12-05 |
-| [`beta-6.4.0.41-2`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-2) | `beta-6.4.0.41-2-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
-| [`v6.3.0.112-4`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-4) | `v6.3.0.112-4-patched` | Stable | 6.3.0.112 | 2026-12-04 |
-| [`v6.3.0.112-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-1) | `v6.3.0.112-1-patched` | Stable | 6.3.0.112 | 2026-12-03 |
 <!-- image-tags:end -->
 
 ## Image lines
