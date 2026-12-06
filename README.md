@@ -91,7 +91,8 @@ Helm, Kubernetes and Compose.
 
 ### Available tags
 
-The release workflow updates this table and the tags in the examples after every release. All
+The release workflow updates this table and the tags in the examples after every release. It
+lists the newest build of each version per day. All
 releases including their vulnerability reports are on the
 [releases page](https://github.com/Jaturu/omada-controller-builder/releases).
 
@@ -100,14 +101,9 @@ releases including their vulnerability reports are on the
 |---|---|---|---|---|
 | [`beta-6.4.0.41-5`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-5) | `beta-6.4.0.41-5-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
 | [`v6.3.0.112-7`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-7) | `v6.3.0.112-7-patched` | Stable | 6.3.0.112 | 2026-12-05 |
-| [`beta-6.4.0.41-4`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-4) | `beta-6.4.0.41-4-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
-| [`v6.3.0.112-6`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-6) | `v6.3.0.112-6-patched` | Stable | 6.3.0.112 | 2026-12-05 |
-| [`beta-6.4.0.41-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-3) | `beta-6.4.0.41-3-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
-| [`v6.3.0.112-5`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-5) | `v6.3.0.112-5-patched` | Stable | 6.3.0.112 | 2026-12-05 |
 | [`beta-6.4.0.41-2`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-2) | `beta-6.4.0.41-2-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
 | [`v6.3.0.112-4`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-4) | `v6.3.0.112-4-patched` | Stable | 6.3.0.112 | 2026-12-04 |
-| [`v6.3.0.112-3`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-3) | `v6.3.0.112-3-patched` | Stable | 6.3.0.112 | 2026-12-04 |
-| [`beta-6.4.0.41-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-1) | `beta-6.4.0.41-1-patched` | Pre-release | 6.4.0.41 | 2026-12-04 |
+| [`v6.3.0.112-1`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-1) | `v6.3.0.112-1-patched` | Stable | 6.3.0.112 | 2026-12-03 |
 <!-- image-tags:end -->
 
 ## Image lines
@@ -328,7 +324,9 @@ each):
 
 **validate**: builds and scans, then stops. Nothing is promoted, tagged or signed, and the
 image remains reachable only by digest. This is what proves an entrypoint or recipe change works before it reaches `main`.
-- Manual: `workflow_dispatch` from any branch, without `pin_version` on `main`.
+- Automatic: push/merge to `main`. Every merge is built and scanned but not released.
+- Manual: `workflow_dispatch` from any branch. On `main` this needs neither `publish` nor
+  `pin_version`.
 - Manual, to validate a specific version such as a pre-release: `workflow_dispatch` from a branch
   with `pin_version` set, and `pin_kind: pre-release` if applicable.
   ```bash
@@ -339,8 +337,11 @@ image remains reachable only by digest. This is what proves an entrypoint or rec
 **release**: the real publish path. Always rebuilds the current latest vendor release, whether or
 not that version has been built before, so a fix that only changes the image recipe still reaches
 a real release.
-- Automatic: push/merge to `main`. Landing on `main` is deliberately the trigger. When the latest
-  pre-release is newer than stable, a pinned run for it starts after the stable build.
+- Manual, to release the latest stable: `workflow_dispatch` on `main` with `publish` ticked. When
+  the latest pre-release is newer than stable, a pinned run for it starts after the stable build.
+  ```bash
+  gh workflow run release.yml --ref main -f publish=true
+  ```
 - Manual, to ship one version now: `workflow_dispatch` on `main` with `pin_version` set.
   ```bash
   gh workflow run release.yml --ref main \

@@ -1,8 +1,8 @@
 name: release
 
 # One multi-arch build pushed by digest, scanned per platform, tagged only on
-# release. Main pushes, the scheduled discover run and a pinned dispatch on
-# main publish. Other branches build and scan but never tag.
+# release. The scheduled discover run and a dispatch on main with publish or
+# pin_version publish. Pushes and other branches build and scan but never tag.
 # RENAMING THIS FILE BREAKS SIGNATURE VERIFICATION: the certificate binds
 # this path and ref, and consumers pin the result. See docs/ARCHITECTURE.md.
 on:
@@ -35,6 +35,10 @@ on:
         description: "Release kind for pin_version: stable or pre-release"
         required: false
         default: stable
+      publish:
+        description: Release the latest stable now. Only on main. A pin_version on main publishes too.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -107,9 +111,13 @@ jobs:
         id: mode
         run: |
           case "${{ github.event_name }}:${{ github.ref }}" in
-            push:refs/heads/main|schedule:refs/heads/main) publish=true ;;
+            schedule:refs/heads/main) publish=true ;;
             workflow_dispatch:refs/heads/main)
-              if [ -n "${{ github.event.inputs.pin_version }}" ]; then publish=true; else publish=false; fi ;;
+              if [ -n "${{ github.event.inputs.pin_version }}" ] || [ "${{ github.event.inputs.publish }}" = "true" ]; then
+                publish=true
+              else
+                publish=false
+              fi ;;
             *) publish=false ;;
           esac
           echo "publish=${publish}" >> "$GITHUB_OUTPUT"
@@ -212,6 +220,7 @@ jobs:
           BETA_URL: ${{ steps.pick.outputs.beta_url }}
           BETA_SHA: ${{ steps.pick.outputs.beta_sha }}
           EVENT: ${{ github.event_name }}
+          PUBLISH_INPUT: ${{ github.event.inputs.publish }}
         run: |
           git fetch --tags --force >/dev/null 2>&1 || true
 
@@ -239,8 +248,8 @@ jobs:
           version=""; kind=""; url=""; sha=""
           action=skip; source_tag=""; tag=""
 
-          # Discover only acts on something new. A main push or a dispatch
-          # always builds: landing on main is itself the build signal.
+          # Discover only acts on something new. A push or a dispatch always
+          # builds the latest stable.
           if [ -n "${STABLE_VERSION}" ]; then
             built="$(highest v "${STABLE_VERSION}")"
             as_beta="$(highest beta- "${STABLE_VERSION}")"
@@ -285,7 +294,7 @@ jobs:
             && [ "${BETA_VERSION}" != "${STABLE_VERSION}" ] \
             && [ "$(printf '%s\n%s\n' "${STABLE_VERSION}" "${BETA_VERSION}" | sort -V | tail -n1)" = "${BETA_VERSION}" ]; then
             case "${EVENT}" in
-              push) followup="${BETA_VERSION}" ;;
+              workflow_dispatch) [ "${PUBLISH_INPUT}" != "true" ] || followup="${BETA_VERSION}" ;;
               schedule) [ "$(highest beta- "${BETA_VERSION}")" -gt 0 ] || followup="${BETA_VERSION}" ;;
             esac
           fi
@@ -828,7 +837,6 @@ jobs:
           . /tmp/lines.sh
           case "${{ github.event_name }}:${{ github.ref }}" in
             schedule:*) mode=Discover ;;
-            push:refs/heads/main) mode=Release ;;
             push:*) mode=Validate ;;
             *) mode=Dispatch ;;
           esac
