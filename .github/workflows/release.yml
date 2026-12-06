@@ -22,6 +22,9 @@ on:
       - "test/test_*.py"
       - ".github/workflows/source-scan.yml"
       - ".github/workflows/chart.yml"
+      - ".github/workflows/rescan.yml"
+      - "scripts/rescan_status.py"
+      - "scripts/reference-images.sh"
       - ".github/dependabot.yml"
   workflow_dispatch:
     inputs:
