@@ -71,7 +71,17 @@ def test_clean_base_is_bolded_and_called_out():
     assert "| **0** | **0** |" in rs.table(rows)[2]
     assert "Every stock base below" in rs.lead(rows)[0]
     assert "Every stock base" not in rs.lead([rows[0], ("x", "Base: X", zero)])[0]
-    assert rs.lead([("a:1", rs.OWN_BASE, some)]) == []
+    assert "least vulnerable" in rs.lead([("a:1", rs.OWN_BASE, some)])[0]
+
+
+def test_least_vulnerable_base_wins_by_critical_first():
+    own = {"Critical": 0, "High": 1, "Medium": 0, "Low": 0}
+    other = {"Critical": 0, "High": 0, "Medium": 40, "Low": 9}
+    rows = [("a:1", "Jars", rs.count([])), ("a:1", rs.OWN_BASE, own), ("u", "Base: Ubuntu", other)]
+    lines = rs.table(rows)
+    assert "**" not in lines[2] and "**" not in lines[3]
+    assert "| **0** | **0** | **40** | **9** |" in lines[4]
+    assert rs.lead(rows) == []
 
 
 def test_replace_block_refuses_missing_markers():
@@ -103,7 +113,7 @@ def test_main_writes_every_output(tmp_path):
     assert rc == 0
     table = readme.read_text()
     assert "| `omada-controller:v6.3.0.112-7` | Jars bundled by TP-Link | 1 | 0 | 0 | 1 |" in table
-    assert "| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu | 0 | 0 | 1 | 0 |" in table
+    assert "| `ubuntu:24.04 + OpenJDK 21` | **Base: Ubuntu** | **0** | **0** | **1** | **0** |" in table
     assert json.loads((tmp_path / "base.json").read_text())["color"] == "orange"
     assert json.loads((tmp_path / "jars.json").read_text())["label"] == "TP-Link jars"
     assert "needs Shiro 2" in (tmp_path / "status.md").read_text()

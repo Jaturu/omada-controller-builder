@@ -86,25 +86,38 @@ def scan_dates(doc: dict) -> tuple[str, str]:
     return normalize_timestamp(descriptor.get("timestamp") or ""), normalize_timestamp(built)
 
 
+def _key(counts: dict[str, int]) -> tuple[int, ...]:
+    return tuple(counts[c] for c in COLUMNS)
+
+
+def least_vulnerable(rows) -> tuple[int, ...] | None:
+    """The best base by Critical, then High, Medium and Low."""
+    bases = [_key(counts) for _, part, counts in rows if part.startswith("Base:")]
+    return min(bases) if bases else None
+
+
 def table(rows: list[tuple[str, str, dict[str, int]]]) -> list[str]:
     out = ["| Image | Part | " + " | ".join(COLUMNS) + " |", "|---|---|" + "---|" * len(COLUMNS)]
+    best = least_vulnerable(rows)
     previous = None
     for image, part, counts in rows:
         name = "" if image == previous else f"`{cell(image)}`"
         previous = image
         values = [str(counts[c]) for c in COLUMNS]
         label = cell(part)
-        if part == OWN_BASE and not any(counts.values()):
+        if part.startswith("Base:") and _key(counts) == best:
             label, values = f"**{label}**", [f"**{v}**" for v in values]
         out.append(f"| {name} | {label} | " + " | ".join(values) + " |")
     return out
 
 
 def lead(rows) -> list[str]:
-    """A line above the table when this project's base has no known findings."""
+    """A line above the table while this project's base is the least vulnerable."""
     own = next((counts for _, part, counts in rows if part == OWN_BASE), None)
-    if own is None or any(own.values()):
+    if own is None or _key(own) != least_vulnerable(rows):
         return []
+    if any(own.values()):
+        return ["**The base this project builds is the least vulnerable base compared here.**", ""]
     line = "**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.**"
     others = [counts for _, part, counts in rows if part.startswith("Base:") and part != OWN_BASE]
     if others and all(any(c.values()) for c in others):
