@@ -1,17 +1,17 @@
 # Security status
 
-Release `v6.3.0.112-7`, published as `ghcr.io/jaturu/omada-controller:v6.3.0.112-7` and `ghcr.io/jaturu/omada-controller:v6.3.0.112-7-patched`.
+Release `v6.3.0.112-7` is published as `ghcr.io/jaturu/omada-controller:v6.3.0.112-7` and `ghcr.io/jaturu/omada-controller:v6.3.0.112-7-patched`.
 Re-scanned 2026-12-06 00:09 UTC against a vulnerability database built 2026-12-05 06:20 UTC.
 
-rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. Every known finding is counted here, including the ones the release gates allow, so the reference images are measured the same way.
+rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
 
-A High or Critical finding in the base with a fix available opens a GitHub issue, which closes once a re-scan no longer finds it.
+A High or Critical base finding with a fix opens a GitHub issue. The issue closes once a re-scan no longer finds it.
 
 ## Compared with other images
 
-linux/amd64, all scanned in the same run against the same database.
+All images are scanned for linux/amd64 in one run against the same database.
 
-**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
+**The base this project builds including MongoDB 8.0 has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
@@ -31,7 +31,7 @@ None.
 
 ## Jars on the -patched line
 
-Bundled jars still vulnerable after the swaps. A reviewed exception is one in `.grype-ignore.yaml`, explained in [VULNERABILITIES.md](VULNERABILITIES.md).
+Bundled jars still vulnerable after the swaps. A reviewed exception is listed in `.grype-ignore.yaml` and explained in [VULNERABILITIES.md](VULNERABILITIES.md).
 
 | CVE | Severity | Packages | Fixed in | Reviewed exception |
 |---|---|---|---|---|

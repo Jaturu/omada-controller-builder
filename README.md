@@ -24,7 +24,7 @@ Security is the first priority. This project addresses it with:
 - **Prompt updates.** New TP-Link releases are discovered and built automatically.
 
 <!-- security-table:start -->
-**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
+**The base this project builds including MongoDB 8.0 has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
@@ -36,7 +36,7 @@ Security is the first priority. This project addresses it with:
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
 | `mongo:8.0` | Base: MongoDB 8.0 | 0 | 3 | 48 | 5 |
 
-Known vulnerabilities for linux/amd64, scanned by Grype on 2026-12-06 and each CVE counted once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
+Known vulnerabilities for linux/amd64 found by Grype on 2026-12-06. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
 <!-- security-table:end -->
 
 ## Quick start

@@ -118,7 +118,7 @@ def lead(rows) -> list[str]:
         return []
     if any(own.values()):
         return ["**The base this project builds is the least vulnerable base compared here.**", ""]
-    line = "**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities as of the time it was scanned.**"
+    line = "**The base this project builds including MongoDB 8.0 has no known vulnerabilities as of the time it was scanned.**"
     others = [counts for _, part, counts in rows if part.startswith("Base:") and part != OWN_BASE]
     if others and all(any(c.values()) for c in others):
         line += " Every stock base below carries only part of that stack and still has findings."
@@ -129,8 +129,8 @@ def readme_block(rows, scanned: str) -> str:
     when = f" on {scanned[:10]}" if scanned else ""
     return "\n".join(lead(rows) + table(rows) + [
         "",
-        f"Known vulnerabilities for linux/amd64, scanned by Grype{when} and each CVE counted "
-        "once. The other rows are stock bases that could stand in for part of this image. "
+        f"Known vulnerabilities for linux/amd64 found by Grype{when}. Each CVE counts once. "
+        "The other rows are stock bases that could stand in for part of this image. "
         "Re-scanned weekly and after every release. "
         "[Full findings](docs/security-status.md).",
     ])
@@ -182,7 +182,7 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
     out = [
         "# Security status",
         "",
-        f"Release `{tag}`, published as `{image}:{tag}` and `{image}:{tag}-patched`.",
+        f"Release `{tag}` is published as `{image}:{tag}` and `{image}:{tag}-patched`.",
     ]
     if scanned:
         line = f"Re-scanned {scanned}"
@@ -193,15 +193,15 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
         "",
         "rescan.yml regenerates this page weekly and after every release from the SBOMs "
         "attached to the published images. The release notes are the build-time snapshot and "
-        "do not change. Every known finding is counted here, including the ones the release "
-        "gates allow, so the reference images are measured the same way.",
+        "do not change. This page counts every known finding including the ones the release "
+        "gates allow. The reference images are counted the same way.",
         "",
-        "A High or Critical finding in the base with a fix available opens a GitHub issue, "
-        "which closes once a re-scan no longer finds it.",
+        "A High or Critical base finding with a fix opens a GitHub issue. The issue closes "
+        "once a re-scan no longer finds it.",
         "",
         "## Compared with other images",
         "",
-        "linux/amd64, all scanned in the same run against the same database.",
+        "All images are scanned for linux/amd64 in one run against the same database.",
         "",
         *lead(rows),
         *table(rows),
@@ -214,8 +214,8 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
         "",
         "## Jars on the -patched line",
         "",
-        "Bundled jars still vulnerable after the swaps. A reviewed exception is one in "
-        "`.grype-ignore.yaml`, explained in [VULNERABILITIES.md](VULNERABILITIES.md).",
+        "Bundled jars still vulnerable after the swaps. A reviewed exception is listed in "
+        "`.grype-ignore.yaml` and explained in [VULNERABILITIES.md](VULNERABILITIES.md).",
         "",
         *_findings_table(findings(patched, "jars"), with_reason=True),
         "",

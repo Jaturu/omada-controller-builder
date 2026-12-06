@@ -167,11 +167,11 @@ start it, since none of those go into the image.
 misconfiguration scan of the source tree on those pushes.
 
 [`rescan.yml`](../.github/workflows/rescan.yml) runs weekly and after each successful release. It
-re-scans the SBOMs attached to the newest stable release with Grype, builds and scans the
-reference images in `scripts/reference-images.sh`, and runs `scripts/rescan_status.py`. That
-rewrites `docs/security-status.md`, the badge files and the README comparison table in one commit
-through the Actions token. A High or Critical base finding with a fix opens an issue, which the
-next re-scan closes once the finding is gone. It never blocks anything.
+re-scans the SBOMs attached to the newest stable release with Grype. It also builds and scans the
+reference images in `scripts/reference-images.sh`. Then `scripts/rescan_status.py` rewrites
+`docs/security-status.md`, the badge files and the README comparison table in one commit through
+the Actions token. A High or Critical base finding with a fix opens an issue. The next re-scan
+closes it once the finding is gone. It never blocks anything.
 
 Renaming that file breaks signature verification. The keyless certificate binds the workflow path
 and ref, so the public verification identity is
