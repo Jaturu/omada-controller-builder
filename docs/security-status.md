@@ -11,7 +11,7 @@ A High or Critical finding in the base with a fix available opens a GitHub issue
 
 linux/amd64, all scanned in the same run against the same database.
 
-**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.** Every stock base below carries only part of that stack and still has findings.
+**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|

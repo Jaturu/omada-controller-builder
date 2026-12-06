@@ -118,7 +118,7 @@ def lead(rows) -> list[str]:
         return []
     if any(own.values()):
         return ["**The base this project builds is the least vulnerable base compared here.**", ""]
-    line = "**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.**"
+    line = "**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities as of the time it was scanned.**"
     others = [counts for _, part, counts in rows if part.startswith("Base:") and part != OWN_BASE]
     if others and all(any(c.values()) for c in others):
         line += " Every stock base below carries only part of that stack and still has findings."

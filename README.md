@@ -24,7 +24,7 @@ Security is the first priority. This project addresses it with:
 - **Prompt updates.** New TP-Link releases are discovered and built automatically.
 
 <!-- security-table:start -->
-**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities.** Every stock base below carries only part of that stack and still has findings.
+**The base this project builds, MongoDB 8.0 included, has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
