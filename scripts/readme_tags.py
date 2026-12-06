@@ -3,7 +3,7 @@
 
 Reads the repository's releases (GitHub API JSON) and the tags present on the
 registry, one per line. Only releases whose vendor tag is on the registry are
-listed, newest first.
+listed, newest first, with one build per version per day.
 """
 
 from __future__ import annotations
@@ -39,6 +39,17 @@ def image_releases(releases: list[dict], tags: set[str]) -> list[dict]:
             "date": (rel.get("published_at") or "")[:10],
         })
     return sorted(rows, key=lambda r: (r["published"], r["tag"]), reverse=True)
+
+
+def newest_per_day(rows: list[dict]) -> list[dict]:
+    """Keep the newest build of each kind and version per day. Rows come newest first."""
+    seen, out = set(), []
+    for r in rows:
+        key = (r["kind"], r["version"], r["date"])
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
 
 
 def table(rows: list[dict], repo: str) -> str:
@@ -79,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     if releases and isinstance(releases[0], list):  # gh api --paginate --slurp
         releases = [r for page in releases for r in page]
     tags = {t.strip() for t in args.tags.read_text().splitlines() if t.strip()}
-    rows = image_releases(releases, tags)
+    rows = newest_per_day(image_releases(releases, tags))
     if not rows:
         print("No published image releases found, README left as is.", file=sys.stderr)
         return 1
