@@ -99,8 +99,8 @@ releases including their vulnerability reports are on the
 <!-- image-tags:start -->
 | Vendor tag | Patched tag | Kind | Omada version | Published |
 |---|---|---|---|---|
+| [`beta-6.4.0.41-6`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-6) | `beta-6.4.0.41-6-patched` | Pre-release | 6.4.0.41 | 2026-12-07 |
 | [`v6.3.0.112-8`](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.3.0.112-8) | `v6.3.0.112-8-patched` | Stable | 6.3.0.112 | 2026-12-07 |
-| [`beta-6.4.0.41-5`](https://github.com/Jaturu/omada-controller-builder/releases/tag/beta-6.4.0.41-5) | `beta-6.4.0.41-5-patched` | Pre-release | 6.4.0.41 | 2026-12-05 |
 <!-- image-tags:end -->
 
 ## Image lines
