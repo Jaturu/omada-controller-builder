@@ -93,7 +93,12 @@ func run(in install, getenv func(string) string) error {
 		return err
 	}
 
-	java, args, err := javaCommand(in, mongo, getenv)
+	// Not fatal: without it the UI works after a reload that skips the cache.
+	pages, err := webPages(in, os.TempDir())
+	if err != nil {
+		logf("WARNING: browsers may show a cached page from another version: %v", err)
+	}
+	java, args, err := javaCommand(in, mongo, pages, getenv)
 	if err != nil {
 		return err
 	}
@@ -139,7 +144,7 @@ func warnIfNoAutobackup(in install) {
 
 // The app resolves ../properties and ../logs against its working directory,
 // matching control.sh's -cwd lib convention, so it starts from lib/.
-func javaCommand(in install, mongo mongoSetup, getenv func(string) string) (string, []string, error) {
+func javaCommand(in install, mongo mongoSetup, pages string, getenv func(string) string) (string, []string, error) {
 	java, err := exec.LookPath("java")
 	if jh := getenv("JAVA_HOME"); jh != "" {
 		java, err = filepath.Join(jh, "bin", "java"), nil
@@ -150,8 +155,13 @@ func javaCommand(in install, mongo mongoSetup, getenv func(string) string) (stri
 	if err := os.Chdir(in.path("lib")); err != nil {
 		return "", nil, fmt.Errorf("could not cd to %s: %w", in.path("lib"), err)
 	}
+	cp := in.path("lib") + "/*:" + in.propDir()
+	if pages != "" {
+		// First, so it wins over the same pages in the vendor jars.
+		cp = pages + ":" + cp
+	}
 	return java, []string{
-		"java", "-cp", in.path("lib") + "/*:" + in.propDir(),
+		"java", "-cp", cp,
 		"-server", "-XX:MaxHeapFreeRatio=60", "-XX:MinHeapFreeRatio=30",
 		"-XX:+HeapDumpOnOutOfMemoryError", "-XX:HeapDumpPath=" + in.path("logs", "java_heapdump.hprof"),
 		"-Djava.awt.headless=true", "-Djdk.lang.Process.launchMechanism=vfork",
