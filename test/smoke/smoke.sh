@@ -37,6 +37,8 @@ if [ -n "$FIXTURE" ]; then
         --uri "mongodb://$NET-mongo:27017" --archive --gzip < "$FIXTURE"
 fi
 
+# A page cached from another image just before this one started.
+cached_at="$(LC_ALL=C date -u -d '10 seconds ago' '+%a, %d %b %Y %H:%M:%S GMT')"
 docker run -d --name "$NET-omada" --network "$NET" \
     --user 508:508 \
     -e "MONGODB_URI=mongodb://$NET-mongo:27017/omada" \
@@ -78,6 +80,9 @@ portal="$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:$PORTAL_POR
 echo "smoke: management UI $ui, portal $portal"
 [ "$ui" = 200 ] || fail "management UI returned $ui"
 case "$portal" in 2??|3??) ;; *) fail "portal returned $portal" ;; esac
+# A 304 here leaves the browser on the previous version's page, which is blank.
+cached="$(curl -sk -o /dev/null -w '%{http_code}' -H "If-Modified-Since: $cached_at" "https://localhost:$PORT/")"
+[ "$cached" = 200 ] || fail "management UI returned $cached for a page cached before the upgrade"
 
 collect_logs
 

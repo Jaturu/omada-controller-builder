@@ -1,6 +1,9 @@
 package main
 
 import (
+	"archive/zip"
+	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -168,6 +171,74 @@ func TestClusterProperties(t *testing.T) {
 	st, _ = os.Stat(filepath.Clean(file))
 	if st.Mode().Perm() != 0o600 || !strings.Contains(read(t, file), "names=n2\n") {
 		t.Errorf("not rewritten: mode %o\n%s", st.Mode().Perm(), read(t, file))
+	}
+}
+
+func writeJar(t *testing.T, p string, files map[string]string) {
+	t.Helper()
+	f, err := os.Create(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := zip.NewWriter(f)
+	for name, body := range files {
+		e, err := w.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWebPages(t *testing.T) {
+	in, dir := newInstall(t, "6.3.0.112"), t.TempDir()
+	if _, err := webPages(in, dir); err == nil {
+		t.Error("no web jar: want an error")
+	}
+	writeJar(t, in.path("lib", "omada-web-6.3.0.112-local.jar"),
+		map[string]string{"static/index.html": "home", "static/js/app.js": "js"})
+	writeJar(t, in.path("lib", "omada-web-independent-6.3.0.112-local.jar"),
+		map[string]string{"static/independent/index.html": "other"})
+
+	// Twice, as after a container restart.
+	var jar string
+	for range 2 {
+		var err error
+		if jar, err = webPages(in, dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := zip.OpenReader(jar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	got := map[string]string{}
+	for _, f := range r.File {
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := io.ReadAll(rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got[f.Name] = string(b)
+	}
+	want := map[string]string{"static/index.html": "home", "static/independent/index.html": "other"}
+	if !maps.Equal(got, want) {
+		t.Errorf("pages = %v, want %v", got, want)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 1 {
+		t.Errorf("%d files left in the temp dir, want only the jar", len(left))
 	}
 }
 

@@ -34,6 +34,10 @@ are not published.
 apko installs every file as root whatever owner the apk records, so `wolfi/build.sh` adds one
 apko `paths` entry per file of the Omada package, with owner 508 and the mode the apk recorded.
 
+melange dates every file it packages with `SOURCE_DATE_EPOCH`, or 1970 without it. `wolfi/build.sh`
+sets it to the vendor's build time from the tarball name, and fails if an apk still holds a file
+dated 1970.
+
 The tarball carries no package metadata, so `install.sh` reads the version from `bin/control.sh`
 and refuses to build when the tarball's top-level directory name disagrees with it.
 
@@ -111,7 +115,13 @@ image has no shell, so nothing here can be a script. In order, it:
    enforces the vendor's own stepping stone: 6.4 and later refuse data that never ran 6.3,
    matching the check in the vendor tarball's installer. The 6.4 release notes name 6.0 as the
    minimum, but the installer code is stricter.
-6. **Starts the JVM.** It records the version as started, changes to `lib/` and runs `java` with
+6. **Refreshes the web UI's pages.** It copies the HTML pages out of `lib/omada-web-*.jar` into
+   `/tmp/omada-web-pages.jar`, about 250 KB, which goes first on the classpath. The app sends a
+   page's jar date as `Last-Modified` and answers 304 to any copy cached later. With the vendor
+   jar's date, a browser could keep another version's page and ask for scripts that no longer
+   exist. A fixed date in the image cannot prevent this, because an older Omada version may come
+   from an image built later. If the copy fails it logs a warning and starts anyway.
+7. **Starts the JVM.** It records the version as started, changes to `lib/` and runs `java` with
    `OmadaLinuxMain`. The app resolves `../properties/log4j2.properties` and `../logs/server.log`
    against its working directory, matching the `-cwd` the vendor's `control.sh` passes, so the
    image's `work-dir` is `lib/` as well. On `SIGTERM`, Spring's shutdown hook unsubscribes the

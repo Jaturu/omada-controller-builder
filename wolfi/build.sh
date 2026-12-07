@@ -14,13 +14,15 @@ APKO=cgr.dev/chainguard/apko@sha256:627d5cb31ef831748e2ae3528a0d7760276f823a6efc
 OUT=wolfi/out
 LINES=(vendor patched)
 
-melange() { docker run --rm --privileged -v "$PWD":/work -w /work "$MELANGE" "$@"; }
+melange() { docker run --rm --privileged -e SOURCE_DATE_EPOCH -v "$PWD":/work -w /work "$MELANGE" "$@"; }
 apko() { docker run --rm --network host -v "$PWD/$OUT":/work -w /work "$APKO" "$@"; }
 package_of() { echo "omada-controller-$1"; }
 
 apks() {
     local arch="$1" recipe="$OUT/omada-controller.yaml" ep="$OUT/omada-entrypoint.yaml"
     mkdir -p "$OUT/packages"
+    SOURCE_DATE_EPOCH="$(vendor_date "${OMADA_TGZ_URL:-$(pin tgz-url)}")"
+    export SOURCE_DATE_EPOCH
     [ -f "$OUT/melange-$arch.rsa" ] || melange keygen "$OUT/melange-$arch.rsa"
     sed -e "s#^  version: .*#  version: \"${OMADA_VERSION:-$(pin version)}\"#" \
         -e "s#^  tgz-url: .*#  tgz-url: ${OMADA_TGZ_URL:-$(pin tgz-url)}#" \
@@ -31,8 +33,26 @@ apks() {
         melange build "$r" --arch "$arch" --source-dir . \
             --signing-key "$OUT/melange-$arch.rsa" --out-dir "$OUT/packages"
     done
+    for r in "$OUT/packages/$arch"/*.apk; do
+        if { TZ=UTC tar -tvzf "$r" 2>/dev/null || true; } | grep ' 1970-01-01 ' >&2; then
+            echo "build.sh: $r has files dated 1970" >&2
+            exit 1
+        fi
+    done
 }
 pin() { grep -m1 "^  $1: " wolfi/omada-controller.yaml | sed -e "s/^  $1: //" -e 's/"//g'; }
+
+# The vendor's build time, from the _YYYYMMDDhhmmss.tar.gz name in China time.
+# melange dates every file with it, 1970 when unset. The web UI's Last-Modified
+# is a file date. Without a time in the name, the commit's date is used.
+vendor_date() {
+    if [[ "$1" =~ _([0-9]{8})([0-9]{2})([0-9]{2})([0-9]{2})\.tar\.gz$ ]]; then
+        date -d "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}:${BASH_REMATCH[3]}:${BASH_REMATCH[4]} +0800" +%s
+    else
+        echo "build.sh: no build time in ${1##*/}, using the commit date" >&2
+        git log -1 --format=%ct
+    fi
+}
 
 # apko installs every file as root. One entry per Omada path, from the shared
 # package and the line's own, gives it to 508 and keeps the recorded mode.
