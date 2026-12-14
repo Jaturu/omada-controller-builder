@@ -1,7 +1,7 @@
 # Security status
 
 Release `v6.3.0.112-8` is published as `ghcr.io/jaturu/omada-controller:v6.3.0.112-8` and `ghcr.io/jaturu/omada-controller:v6.3.0.112-8-patched`.
-Re-scanned 2026-12-10 06:18 UTC against a vulnerability database built 2026-12-09 06:24 UTC.
+Re-scanned 2026-12-14 17:04 UTC against a vulnerability database built 2026-12-13 06:22 UTC.
 
 rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
 
@@ -18,16 +18,23 @@ All images are scanned for linux/amd64 in one run against the same database.
 | `omada-controller:v6.3.0.112-8` | Jars bundled by TP-Link | 21 | 69 | 57 | 6 |
 |  | **Base: Wolfi, Java 21 (headless), MongoDB 8.0** | **0** | **0** | **0** | **0** |
 | `omada-controller:v6.3.0.112-8-patched` | Jars, vulnerable ones swapped | 3 | 4 | 11 | 2 |
-| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 0 | 37 | 6 |
-| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 1 | 37 | 67 | 12 |
+| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 42 | 6 |
+| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 1 | 38 | 67 | 13 |
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
-| `mongo:8.0` | Base: MongoDB 8.0 | 0 | 3 | 47 | 5 |
+| `mongo:8.0` | Base: MongoDB 8.0 | 0 | 4 | 69 | 5 |
 
 ## Base
 
 The Wolfi packages, Java and MongoDB. Both lines share them.
 
-None.
+| CVE | Severity | Packages | Fixed in |
+|---|---|---|---|
+| GO-2026-7037 | Unknown | stdlib go1.27.4 | 1.26.12, 1.27.5 |
+| GO-2026-7038 | Unknown | stdlib go1.27.4 | 1.27.5 |
+| GO-2026-7039 | Unknown | stdlib go1.27.4 | 1.26.12, 1.27.5 |
+| GO-2026-7049 | Unknown | stdlib go1.27.4 | 1.26.12, 1.27.5 |
+| GO-2026-7051 | Unknown | stdlib go1.27.4 | 1.27.5 |
+| GO-2026-7052 | Unknown | stdlib go1.27.4 | 1.27.5 |
 
 ## Jars on the -patched line
 
