@@ -1,6 +1,7 @@
 # Matches the existing serviceName, which can't change in place, mounts
 # existing claims in place of the claim templates, and adds the legacy
-# device ports that 6.3 and 6.4 still listen on.
+# device ports. On 6.4 drop the three v1 ports here and in
+# service-patch.yaml, nothing listens on them there.
 - op: replace
   path: /spec/serviceName
   value: ""

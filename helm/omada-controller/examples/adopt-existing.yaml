@@ -18,6 +18,7 @@ service:
   type: LoadBalancer
   annotations:
     metallb.io/loadBalancerIPs: 192.0.2.10
+  # On 6.4 drop the three v1 ports, nothing listens on them there.
   extraPorts:
     - {name: manager-v1, port: 29811}
     - {name: adopt-v1, port: 29812}
