@@ -1,7 +1,7 @@
 # Security status
 
 Release `v6.3.0.112-8` is published as `ghcr.io/jaturu/omada-controller:v6.3.0.112-8` and `ghcr.io/jaturu/omada-controller:v6.3.0.112-8-patched`.
-Re-scanned 2026-12-14 17:04 UTC against a vulnerability database built 2026-12-13 06:22 UTC.
+Re-scanned 2026-12-14 19:42 UTC against a vulnerability database built 2026-12-13 06:22 UTC.
 
 rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
 
