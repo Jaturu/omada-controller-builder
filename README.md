@@ -249,8 +249,22 @@ Without Helm, [`k8s/overlays/adopt-existing`](k8s/overlays/adopt-existing/) does
 plain manifests: follow steps 1 and 2, then `kubectl apply -k` the overlay.
 
 `service.extraPorts` adds ports to both the Service and the container. The example adds the
-legacy device ports, 29811 to 29816 TCP and 19810 UDP (OLT discovery), which 6.3 and 6.4 still
-listen on for devices on older firmware.
+device ports the chart leaves out by default:
+
+| Port | Name | 6.3 | 6.4 |
+|---|---|---|---|
+| 29811 TCP | manager-v1 | open | closed |
+| 29812 TCP | adopt-v1 | open | closed |
+| 29813 TCP | upgrade-v1 | open | closed |
+| 29814 TCP | manager-v2 | open | open |
+| 29815 TCP | transfer-v2 | open | open |
+| 29816 TCP | rtty | open | open |
+| 19810 UDP | olt-discovery | open | open |
+
+TP-Link removed the v1 listeners in 6.4. They serve devices whose firmware was built for Omada
+Controller v4. `omada.properties` still lists the three ports in 6.4 but nothing opens them, and
+exposing them has no effect. Remove them from `extraPorts` on 6.4. A device that needs them has to
+stay on a 6.3 controller.
 
 ## Building locally
 

@@ -67,14 +67,13 @@ service:
     deviceDiscovery: 29810
     deviceMonitor: 29817
   # More ports, each added to the Service and the container. protocol
-  # defaults to TCP. Names must be unique, 15 characters at most. 6.3 and
-  # 6.4 still listen on the legacy device ports below, which devices on
-  # older firmware use.
+  # defaults to TCP. Names must be unique, 15 characters at most. The v1
+  # ports only work on 6.3, TP-Link removed their listeners in 6.4.
   extraPorts: []
   # extraPorts:
-  #   - {name: manager-v1, port: 29811}
-  #   - {name: adopt-v1, port: 29812}
-  #   - {name: upgrade-v1, port: 29813}
+  #   - {name: manager-v1, port: 29811}   # 6.3 only
+  #   - {name: adopt-v1, port: 29812}     # 6.3 only
+  #   - {name: upgrade-v1, port: 29813}   # 6.3 only
   #   - {name: manager-v2, port: 29814}
   #   - {name: transfer-v2, port: 29815}
   #   - {name: rtty, port: 29816}
