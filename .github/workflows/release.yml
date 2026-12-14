@@ -1,7 +1,7 @@
 name: release
 
 # One multi-arch build pushed by digest, scanned per platform, tagged only on
-# release. The scheduled discover run and a dispatch on main with publish or
+# release. The weekly scheduled run and a dispatch on main with publish or
 # pin_version publish. Pushes and other branches build and scan but never tag.
 # RENAMING THIS FILE BREAKS SIGNATURE VERIFICATION: the certificate binds
 # this path and ref, and consumers pin the result. See docs/ARCHITECTURE.md.
@@ -248,7 +248,7 @@ jobs:
           version=""; kind=""; url=""; sha=""
           action=skip; source_tag=""; tag=""
 
-          # Discover only acts on something new. A push or a dispatch always
+          # The weekly run only acts on something new. A push or a dispatch always
           # builds the latest stable.
           if [ -n "${STABLE_VERSION}" ]; then
             built="$(highest v "${STABLE_VERSION}")"
@@ -836,7 +836,7 @@ jobs:
         run: |
           . /tmp/lines.sh
           case "${{ github.event_name }}:${{ github.ref }}" in
-            schedule:*) mode=Discover ;;
+            schedule:*) mode=Weekly ;;
             push:*) mode=Validate ;;
             *) mode=Dispatch ;;
           esac
