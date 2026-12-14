@@ -84,6 +84,20 @@ case "$portal" in 2??|3??) ;; *) fail "portal returned $portal" ;; esac
 cached="$(curl -sk -o /dev/null -w '%{http_code}' -H "If-Modified-Since: $cached_at" "https://localhost:$PORT/")"
 [ "$cached" = 200 ] || fail "management UI returned $cached for a page cached before the upgrade"
 
+# Device ports. TP-Link removed the v1 listeners (29811-29813) in 6.4.
+version="$(curl -fsk "https://localhost:$PORT/api/info" | jq -r .result.controllerVer)"
+omada_ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NET-omada")"
+listening() { timeout 2 bash -c ">/dev/tcp/$omada_ip/$1" 2>/dev/null; }
+expected="29814 29815 29816 29817"
+case "$version" in
+    6.[0-3].*) expected="29811 29812 29813 $expected" ;;
+    *) for p in 29811 29812 29813; do
+           if listening "$p"; then echo "smoke: $p is open on $version, the docs say closed"; fi
+       done ;;
+esac
+for p in $expected; do listening "$p" || fail "device port $p is closed on $version"; done
+echo "smoke: device ports open on $version: $expected"
+
 collect_logs
 
 # The signatures of a library swap gone wrong. Any one fails the run.
