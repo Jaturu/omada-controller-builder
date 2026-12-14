@@ -37,5 +37,5 @@ Release tags are never overwritten. Each build of a vendor version gets the next
 pre-release that goes stable is promoted by moving tags onto the already signed digest instead of
 being rebuilt.
 
-A merge to `main` builds and scans but does not release. Releases come from the weekly discover
-run or a manual dispatch on `main`, so several merges in a day do not each add a build number.
+A merge to `main` builds and scans but does not release. Releases come from the weekly
+scheduled run or a manual dispatch on `main`, so several merges in a day do not each add a build number.

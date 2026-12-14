@@ -316,7 +316,7 @@ reported itself verified and supplied a checksum for the tarball.
 
 ### Triggering a release-image build (`release.yml`)
 
-Three modes, selected automatically by how the workflow was triggered (see
+One workflow with three modes, selected by how it was triggered (see
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#releaseyml-specifics) for the reasoning behind
 each):
 
@@ -346,11 +346,33 @@ a real release.
     -f pin_version=6.4.0.41 -f pin_kind=pre-release
   ```
 
-**discover**: catches a new TP-Link release nobody has pushed anything for. Publishes, but skips a
-version that already has a build tag. If a version this project already shipped as a pre-release
-has since gone stable, the existing image is retagged rather than rebuilt, since it is the same
-artifact at the same digest.
-- Automatic only: the weekly schedule, a few hours after the release catalog is refreshed.
+**weekly run**: `release.yml` on its schedule, Wednesdays at 11:22 AM US Eastern, a few hours after
+the release catalog refreshes. GitHub can start it hours late. It publishes a TP-Link release that
+has no build tag yet and does nothing when there is none. If a version already shipped as a
+pre-release has since gone stable, the existing image is retagged rather than rebuilt, since it is
+the same artifact at the same digest.
+
+#### Example: build a new pre-release without waiting for the weekly run
+
+1. Find the version in the
+   [release list](https://github.com/Jaturu/omada-release-watch/blob/main/docs/releases.md). The
+   build needs the catalog to have a checksum for it.
+2. Start the run on `main`. This publishes the image.
+   ```bash
+   gh workflow run release.yml --repo Jaturu/omada-controller-builder --ref main \
+     -f pin_version=6.4.0.51 -f pin_kind=pre-release
+   ```
+   For a stable version use `-f pin_kind=stable`. In the browser, open the Actions tab, pick
+   **release**, then **Run workflow** and fill in the same fields.
+3. Follow the run.
+   ```bash
+   gh run list --repo Jaturu/omada-controller-builder --workflow release.yml --limit 1
+   gh run watch --repo Jaturu/omada-controller-builder <run id>
+   ```
+
+The result is tagged `beta-<version>-<build>` for a pre-release or `v<version>-<build>` for a stable
+release, and it appears on the
+[releases page](https://github.com/Jaturu/omada-controller-builder/releases).
 
 ## Known vulnerabilities
 
@@ -371,7 +393,7 @@ the findings no jar swap can fix.
 
 ## Validating changes locally
 
-Python tests run under pytest from the repo root, covering release selection, the release report
+Python tests run under pytest from the repo root, covering the release report
 renderer and `helm template` renders of the chart (skipped without `helm` on PATH). They need
 pytest and pyyaml. With uv:
 
@@ -412,7 +434,7 @@ image/entrypoint/          runtime entrypoint, Go, runs as 508 only
 helm/omada-controller/     Helm chart (primary deployment artifact)
 k8s/                       plain manifests (secondary/example)
 compose/                   Docker Compose example
-scripts/                   release selection, report rendering, scanner wrapper, validation
+scripts/                   report rendering, scanner wrapper, validation
 test/                      pytest suites, report fixtures, smoke test, parity harness
 docs/ARCHITECTURE.md       how this project's pieces fit together
 docs/VULNERABILITIES.md    the two image lines, their gates, and what no jar swap can fix
