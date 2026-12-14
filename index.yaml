@@ -5,6 +5,21 @@ entries:
       artifacthub.io/license: Apache-2.0
     apiVersion: v2
     appVersion: "6.3"
+    created: "2026-12-14T19:35:02.567136672Z"
+    description: TP-Link Omada SDN Controller, bundled or external MongoDB
+    digest: de757cdf29f4ec626b5d5b44d3e3b11dcf7d47bbc33cce6d239756e0f97511bb
+    home: https://github.com/Jaturu/omada-controller-builder
+    name: omada-controller
+    sources:
+    - https://github.com/Jaturu/omada-controller-builder
+    type: application
+    urls:
+    - https://github.com/Jaturu/omada-controller-builder/releases/download/omada-controller-0.4.2/omada-controller-0.4.2.tgz
+    version: 0.4.2
+  - annotations:
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: "6.3"
     created: "2026-12-05T01:03:16.649719882Z"
     description: TP-Link Omada SDN Controller, bundled or external MongoDB
     digest: 4b6f5b674889177f816e7e6dc52f94bf7a6659128bfad4bd08d8ef6ff959bc33
@@ -31,4 +46,4 @@ entries:
     urls:
     - https://github.com/Jaturu/omada-controller-builder/releases/download/omada-controller-0.4.0/omada-controller-0.4.0.tgz
     version: 0.4.0
-generated: "2026-12-05T01:03:16.649728971Z"
+generated: "2026-12-14T19:35:02.567143926Z"
