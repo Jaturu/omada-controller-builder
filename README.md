@@ -36,7 +36,7 @@ Security is the first priority. This project addresses it with:
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
 | `mongo:8.0` | Base: MongoDB 8.0 | 0 | 4 | 69 | 5 |
 
-Known vulnerabilities for linux/amd64 found by Grype on 2026-12-14. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
+Known vulnerabilities for linux/amd64 found by Grype on 2026-12-15. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
 <!-- security-table:end -->
 
 ## Quick start
