@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "TP-Link jars",
-  "message": "21 critical, 69 high, 57 medium",
+  "message": "22 critical, 57 high, 41 medium",
   "color": "red"
 }
