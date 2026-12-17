@@ -1,12 +1,13 @@
 name: release
 
 # One multi-arch build pushed by digest, scanned per platform, tagged only on
-# release. The weekly scheduled run and a dispatch on main with publish or
-# pin_version publish. Pushes and other branches build and scan but never tag.
+# release. The weekly scheduled run and a dispatch on main with new_only,
+# publish or pin_version publish. Pushes and other branches build and scan but never tag.
 # RENAMING THIS FILE BREAKS SIGNATURE VERIFICATION: the certificate binds
 # this path and ref, and consumers pin the result. See docs/ARCHITECTURE.md.
 on:
-  # A few hours after the crawler publishes its weekly catalog.
+  # The crawler starts a new_only run after it publishes a changed catalog.
+  # This one catches what that missed.
   schedule:
     - cron: "22 11 * * 3"
       timezone: "America/New_York"
@@ -37,6 +38,10 @@ on:
         default: stable
       publish:
         description: Release the latest stable now. Only on main. A pin_version on main publishes too.
+        type: boolean
+        default: false
+      new_only:
+        description: Do what the weekly run does, release only what has no build yet. Only on main, alone.
         type: boolean
         default: false
 
@@ -109,11 +114,18 @@ jobs:
       # change here, not at each guarded step.
       - name: Select pipeline mode
         id: mode
+        env:
+          NEW_ONLY: ${{ inputs.new_only }}
+          PIN_VERSION: ${{ inputs.pin_version }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           case "${{ github.event_name }}:${{ github.ref }}" in
             schedule:refs/heads/main) publish=true ;;
             workflow_dispatch:refs/heads/main)
-              if [ -n "${{ github.event.inputs.pin_version }}" ] || [ "${{ github.event.inputs.publish }}" = "true" ]; then
+              if [ "${NEW_ONLY}" = "true" ] && { [ -n "${PIN_VERSION}" ] || [ "${PUBLISH}" = "true" ]; }; then
+                echo "new_only cannot be combined with pin_version or publish" >&2
+                exit 1
+              elif [ "${NEW_ONLY}" = "true" ] || [ -n "${PIN_VERSION}" ] || [ "${PUBLISH}" = "true" ]; then
                 publish=true
               else
                 publish=false
@@ -146,6 +158,12 @@ jobs:
             "${ORW_IMAGE}@${digest}" > /dev/null
           echo "ref=${ORW_IMAGE}@${digest}" >> "$GITHUB_OUTPUT"
           echo "Verified ${ORW_IMAGE}:${ORW_TAG} at ${digest}"
+
+      # GitHub serves the raw catalog from a cache for up to 5 minutes, so a run
+      # started right after the crawler's push could still read the old one.
+      - name: Wait for the published catalog
+        if: ${{ inputs.new_only }}
+        run: sleep 330
 
       # A query, not a fetch. Catalog records already carry download_url and
       # sha256, and --fetch would demand --kind and pull the tarball to no end.
@@ -219,7 +237,7 @@ jobs:
           BETA_VERSION: ${{ steps.pick.outputs.beta_version }}
           BETA_URL: ${{ steps.pick.outputs.beta_url }}
           BETA_SHA: ${{ steps.pick.outputs.beta_sha }}
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ inputs.new_only && github.ref == 'refs/heads/main' && 'schedule' || github.event_name }}
           PUBLISH_INPUT: ${{ github.event.inputs.publish }}
         run: |
           git fetch --tags --force >/dev/null 2>&1 || true
@@ -248,8 +266,8 @@ jobs:
           version=""; kind=""; url=""; sha=""
           action=skip; source_tag=""; tag=""
 
-          # The weekly run only acts on something new. A push or a dispatch always
-          # builds the latest stable.
+          # The weekly run and a new_only dispatch, both "schedule" here, only act
+          # on something new. A push or any other dispatch builds the latest stable.
           if [ -n "${STABLE_VERSION}" ]; then
             built="$(highest v "${STABLE_VERSION}")"
             as_beta="$(highest beta- "${STABLE_VERSION}")"
@@ -1127,6 +1145,7 @@ jobs:
           for f in /tmp/source/*.json; do
             name="$(basename "$f")"
             case "$name" in
+              *.apko.lock.json) continue ;;
               vendor.*|patched.*) line="${name%%.*}"; name="${name#*.}" ;;
               *) line=vendor ;;
             esac

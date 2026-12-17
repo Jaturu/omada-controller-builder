@@ -361,8 +361,9 @@ a real release.
     -f pin_version=6.4.0.41 -f pin_kind=pre-release
   ```
 
-**weekly run**: `release.yml` on its schedule, Wednesdays at 11:22 AM US Eastern, a few hours after
-the release catalog refreshes. GitHub can start it hours late. It publishes a TP-Link release that
+**weekly run**: `release.yml` on its schedule, Wednesdays at 11:22 AM US Eastern. GitHub can start it
+hours late. The crawler also starts the same run with `new_only` as soon as it publishes a changed
+release catalog. It publishes a TP-Link release that
 has no build tag yet and does nothing when there is none. If a version already shipped as a
 pre-release has since gone stable, the existing image is retagged rather than rebuilt, since it is
 the same artifact at the same digest.
