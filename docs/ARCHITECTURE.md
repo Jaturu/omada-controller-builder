@@ -295,7 +295,8 @@ one place rather than at each guarded step.
   changes only the image recipe reaches a real release without waiting for the vendor to ship
   anything. When the catalog's latest pre-release is newer than stable, a pinned
   release run for it follows, so the recipe change reaches the beta too.
-- **weekly run**: the workflow's own schedule, a few hours after the release catalog refreshes. Publishes,
+- **weekly run**: the workflow's own schedule, or a `workflow_dispatch` on `main` with `new_only`
+  ticked, which the crawler sends after it publishes a changed catalog. Publishes,
   but skips a version that already has a build tag. Stable and pre-release are resolved as separate
   queries, stable first, and one run builds at most one of them. When stable was built and a newer
   pre-release has no build yet, a pinned release run for the pre-release follows. Pre-release version numbers can sort above
