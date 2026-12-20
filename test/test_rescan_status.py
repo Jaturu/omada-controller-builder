@@ -84,6 +84,15 @@ def test_least_vulnerable_base_wins_by_critical_first():
     assert rs.lead(rows) == []
 
 
+def test_mongod_row_shows_no_counts():
+    zero = rs.count([])
+    rows = [("a:1", rs.OWN_BASE, zero), ("a:1", rs.MONGOD, None), ("u", "Base: Ubuntu", {**zero, "Low": 1})]
+    line = rs.table(rows)[3]
+    assert "not checked by this scan" in line
+    assert line.endswith("| - | - | - | - |")
+    assert "MongoDB" not in rs.lead(rows)[0]
+
+
 def test_replace_block_refuses_missing_markers():
     with pytest.raises(ValueError):
         rs.replace_block("no markers", "x")

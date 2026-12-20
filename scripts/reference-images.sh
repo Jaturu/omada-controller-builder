@@ -15,7 +15,7 @@ refs=(
 && echo 'deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb bookworm main' > /etc/apt/sources.list.d/adoptium.list \
 && $apt temurin-21-jre && apt-get purge -y wget gnupg && apt-get autoremove -y"
   "cgr.dev/chainguard/jre:latest|Base: Java (newest), full JRE|cgr.dev/chainguard/jre:latest|"
-  "mongo:8.0|Base: MongoDB 8.0|mongo:8.0|"
+  "mongo:8.0|Base: MongoDB 8.0 image, mongod not checked|mongo:8.0|"
 )
 
 n=0

@@ -1,6 +1,6 @@
 # omada-controller-builder
 
-[![Base](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/omada-controller-builder/main/docs/security-base.json)](docs/security-status.md)
+[![Wolfi and Java base](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/omada-controller-builder/main/docs/security-base.json)](docs/security-status.md)
 [![TP-Link jars](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/omada-controller-builder/main/docs/security-jars.json)](docs/security-status.md)
 [![Rescanned](https://img.shields.io/github/last-commit/Jaturu/omada-controller-builder/main?path=docs%2Fsecurity-status.md&label=rescanned)](docs/security-status.md)
 [![Signed](https://img.shields.io/badge/signed-cosign%20keyless-blue)](#verifying-a-published-image)
@@ -24,17 +24,18 @@ Security is the first priority. This project addresses it with:
 - **Prompt updates.** New TP-Link releases are discovered and built automatically.
 
 <!-- security-table:start -->
-**The base this project builds including MongoDB 8.0 has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
+**The Wolfi and Java base this project builds has no known vulnerabilities as of the time it was scanned.** Every stock base below still has findings.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
 | `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 22 | 57 | 41 | 2 |
-|  | **Base: Wolfi, Java 21 (headless), MongoDB 8.0** | **0** | **0** | **0** | **0** |
+|  | **Base: Wolfi, Java 21 (headless)** | **0** | **0** | **0** | **0** |
+|  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
 | `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 1 | 2 | 6 | 0 |
 | `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 0 | 32 | 6 |
 | `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 1 | 39 | 67 | 13 |
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
-| `mongo:8.0` | Base: MongoDB 8.0 | 0 | 7 | 43 | 6 |
+| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 7 | 43 | 6 |
 
 Known vulnerabilities for linux/amd64 found by Grype on 2026-12-17. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
 <!-- security-table:end -->

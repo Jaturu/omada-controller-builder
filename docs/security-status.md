@@ -11,21 +11,22 @@ A High or Critical base finding with a fix opens a GitHub issue. The issue close
 
 All images are scanned for linux/amd64 in one run against the same database.
 
-**The base this project builds including MongoDB 8.0 has no known vulnerabilities as of the time it was scanned.** Every stock base below carries only part of that stack and still has findings.
+**The Wolfi and Java base this project builds has no known vulnerabilities as of the time it was scanned.** Every stock base below still has findings.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
 | `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 22 | 57 | 41 | 2 |
-|  | **Base: Wolfi, Java 21 (headless), MongoDB 8.0** | **0** | **0** | **0** | **0** |
+|  | **Base: Wolfi, Java 21 (headless)** | **0** | **0** | **0** | **0** |
+|  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
 | `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 1 | 2 | 6 | 0 |
 | `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 0 | 32 | 6 |
 | `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 1 | 39 | 67 | 13 |
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 0 | 3 | 0 |
-| `mongo:8.0` | Base: MongoDB 8.0 | 0 | 7 | 43 | 6 |
+| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 7 | 43 | 6 |
 
 ## Base
 
-The Wolfi packages, Java and MongoDB. Both lines share them.
+The Wolfi packages and Java. Both lines share them. `mongod` is in the image too but this scan cannot match it. Its findings are in [mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80).
 
 None.
 

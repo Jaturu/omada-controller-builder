@@ -17,7 +17,10 @@ from render_release_report import SEVERITY_ORDER, cell, normalize_timestamp
 COLUMNS = ("Critical", "High", "Medium", "Low")
 ISSUE_SEVERITIES = ("Critical", "High")
 JARS = "java-archive"
-OWN_BASE = "Base: Wolfi, Java 21 (headless), MongoDB 8.0"
+OWN_BASE = "Base: Wolfi, Java 21 (headless)"
+# Grype cannot match mongod in the image's SBOM, so it gets no counts.
+MONGOD_STATUS = "https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80"
+MONGOD = f"MongoDB 8.0: not checked by this scan, [see mongodb-wolfi]({MONGOD_STATUS})"
 
 README_START = "<!-- security-table:start -->"
 README_END = "<!-- security-table:end -->"
@@ -92,18 +95,18 @@ def _key(counts: dict[str, int]) -> tuple[int, ...]:
 
 def least_vulnerable(rows) -> tuple[int, ...] | None:
     """The best base by Critical, then High, Medium and Low."""
-    bases = [_key(counts) for _, part, counts in rows if part.startswith("Base:")]
+    bases = [_key(counts) for _, part, counts in rows if part.startswith("Base:") and counts]
     return min(bases) if bases else None
 
 
-def table(rows: list[tuple[str, str, dict[str, int]]]) -> list[str]:
+def table(rows: list[tuple[str, str, dict[str, int] | None]]) -> list[str]:
     out = ["| Image | Part | " + " | ".join(COLUMNS) + " |", "|---|---|" + "---|" * len(COLUMNS)]
     best = least_vulnerable(rows)
     previous = None
     for image, part, counts in rows:
         name = "" if image == previous else f"`{cell(image)}`"
         previous = image
-        values = [str(counts[c]) for c in COLUMNS]
+        values = [str(counts[c]) if counts else "-" for c in COLUMNS]
         label = cell(part)
         if part.startswith("Base:") and _key(counts) == best:
             label, values = f"**{label}**", [f"**{v}**" for v in values]
@@ -118,10 +121,10 @@ def lead(rows) -> list[str]:
         return []
     if any(own.values()):
         return ["**The base this project builds is the least vulnerable base compared here.**", ""]
-    line = "**The base this project builds including MongoDB 8.0 has no known vulnerabilities as of the time it was scanned.**"
+    line = "**The Wolfi and Java base this project builds has no known vulnerabilities as of the time it was scanned.**"
     others = [counts for _, part, counts in rows if part.startswith("Base:") and part != OWN_BASE]
     if others and all(any(c.values()) for c in others):
-        line += " Every stock base below carries only part of that stack and still has findings."
+        line += " Every stock base below still has findings."
     return [line, ""]
 
 
@@ -208,7 +211,8 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
         "",
         "## Base",
         "",
-        "The Wolfi packages, Java and MongoDB. Both lines share them.",
+        "The Wolfi packages and Java. Both lines share them. `mongod` is in the image too but this "
+        f"scan cannot match it. Its findings are in [mongodb-wolfi]({MONGOD_STATUS}).",
         "",
         *_findings_table(base, with_reason=False),
         "",
@@ -284,6 +288,7 @@ def main(argv: list[str] | None = None) -> int:
     rows = [
         (f"{name}:{args.tag}", "Jars bundled by TP-Link", count(findings(vendor, "jars"))),
         (f"{name}:{args.tag}", OWN_BASE, count(findings(vendor, "base"))),
+        (f"{name}:{args.tag}", MONGOD, None),
         (f"{name}:{args.tag}-patched", "Jars, vulnerable ones swapped", count(findings(patched, "jars"))),
     ]
     for entry in args.reference:
@@ -299,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         sys.stdout.write(body)
     if args.badge_base:
-        args.badge_base.write_text(json.dumps(badge("base", rows[1][2]), indent=2) + "\n")
+        args.badge_base.write_text(json.dumps(badge("Wolfi and Java base", rows[1][2]), indent=2) + "\n")
     if args.badge_jars:
         args.badge_jars.write_text(json.dumps(badge("TP-Link jars", rows[0][2]), indent=2) + "\n")
     if args.readme:
