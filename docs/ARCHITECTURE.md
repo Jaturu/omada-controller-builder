@@ -53,9 +53,9 @@ does not have. The entrypoint starts `mongod` instead and points the app at it t
 external database (see step 4 below). `mongod` listens on `127.0.0.1:27217`, the vendor's own
 port, so nothing outside the container reaches it.
 
-Bundling makes `mongod` part of every controller image: its findings show in the image scans,
-and a MongoDB fix means a new controller build. Setting `MONGODB_URI` switches to an external
-MongoDB, and the bundled one then never starts.
+Bundling makes `mongod` part of every controller image. The image scans cannot match it, so its
+findings are tracked in mongodb-wolfi. A MongoDB fix means a new controller build. Setting
+`MONGODB_URI` switches to an external MongoDB, and the bundled one then never starts.
 
 ### Platform notes
 
