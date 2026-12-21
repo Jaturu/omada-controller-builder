@@ -6,8 +6,8 @@ name: release
 # RENAMING THIS FILE BREAKS SIGNATURE VERIFICATION: the certificate binds
 # this path and ref, and consumers pin the result. See docs/ARCHITECTURE.md.
 on:
-  # The crawler starts a new_only run after it publishes a changed catalog.
-  # This one catches what that missed.
+  # The crawler starts a new_only run after it publishes a changed catalog, and
+  # mongodb-wolfi after it publishes a new mongod. This one catches what they missed.
   schedule:
     - cron: "22 11 * * 3"
       timezone: "America/New_York"
@@ -41,7 +41,7 @@ on:
         type: boolean
         default: false
       new_only:
-        description: Do what the weekly run does, release only what has no build yet. Only on main, alone.
+        description: Do what the weekly run does, release only what is new. Only on main, alone.
         type: boolean
         default: false
 
@@ -225,6 +225,26 @@ jobs:
             emit beta "$(query --kind pre-release)" false
           fi
 
+      # A new mongod means a new build of the stable image. A failed check only
+      # warns, so it never holds back a new vendor release.
+      - name: Compare the bundled mongod
+        id: mongod
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_VERSION: ${{ steps.pick.outputs.stable_version }}
+        run: |
+          behind=false
+          last="$(git tag -l "v${STABLE_VERSION}-*" | sort -V | tail -n1)"
+          if [ -n "${STABLE_VERSION}" ] && [ -n "${last}" ]; then
+            if gh release download "${last}" --pattern patched.apko.lock.json --dir /tmp/last \
+              && found="$(python3 scripts/mongod_behind.py /tmp/last/patched.apko.lock.json)"; then
+              behind="${found}"
+            else
+              echo "::warning::Could not compare the mongod in ${last}"
+            fi
+          fi
+          echo "behind=${behind}" >> "$GITHUB_OUTPUT"
+
       # Stable first, pre-release only when stable needs nothing this run.
       # <build> counts this project's own builds of a vendor version, so a
       # recipe-only rebuild gets a fresh tag instead of colliding.
@@ -239,6 +259,7 @@ jobs:
           BETA_SHA: ${{ steps.pick.outputs.beta_sha }}
           EVENT: ${{ inputs.new_only && github.ref == 'refs/heads/main' && 'schedule' || github.event_name }}
           PUBLISH_INPUT: ${{ github.event.inputs.publish }}
+          MONGOD_BEHIND: ${{ steps.mongod.outputs.behind }}
         run: |
           git fetch --tags --force >/dev/null 2>&1 || true
 
@@ -274,6 +295,10 @@ jobs:
             if [ "${EVENT}" != "schedule" ]; then
               choose stable "${STABLE_VERSION}" "${STABLE_URL}" "${STABLE_SHA}"
               action=build
+            elif [ "${built}" -gt 0 ] && [ "${MONGOD_BEHIND}" = "true" ]; then
+              choose stable "${STABLE_VERSION}" "${STABLE_URL}" "${STABLE_SHA}"
+              action=build
+              echo "${STABLE_VERSION} (stable) has an older mongod. Rebuilding."
             elif [ "${built}" -gt 0 ]; then
               echo "${STABLE_VERSION} (stable) already built as v${STABLE_VERSION}-${built}."
             elif [ "${as_beta}" -gt 0 ]; then

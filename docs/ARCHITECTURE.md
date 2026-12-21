@@ -54,7 +54,7 @@ external database (see step 4 below). `mongod` listens on `127.0.0.1:27217`, the
 port, so nothing outside the container reaches it.
 
 Bundling makes `mongod` part of every controller image. The image scans cannot match it, so its
-findings are tracked in mongodb-wolfi. A MongoDB fix means a new controller build. Setting
+findings are tracked in mongodb-wolfi. A new MongoDB 8.0 package starts a new build of the stable image. Setting
 `MONGODB_URI` switches to an external MongoDB, and the bundled one then never starts.
 
 ### Platform notes
@@ -296,8 +296,10 @@ one place rather than at each guarded step.
   anything. When the catalog's latest pre-release is newer than stable, a pinned
   release run for it follows, so the recipe change reaches the beta too.
 - **weekly run**: the workflow's own schedule, or a `workflow_dispatch` on `main` with `new_only`
-  ticked, which the crawler sends after it publishes a changed catalog. Publishes,
-  but skips a version that already has a build tag. Stable and pre-release are resolved as separate
+  ticked, which the crawler sends after it publishes a changed catalog and mongodb-wolfi after it
+  publishes a new `mongod-8.0`. Publishes, but skips a version that already has a build tag. The
+  exception is the stable image: `scripts/mongod_behind.py` compares the `mongod-8.0` in its lock
+  file with the package index, and a newer one gives the same vendor version a new build number. Stable and pre-release are resolved as separate
   queries, stable first, and one run builds at most one of them. When stable was built and a newer
   pre-release has no build yet, a pinned release run for the pre-release follows. Pre-release version numbers can sort above
   stable ones, so a single cross-kind latest could keep returning the pre-release. A pre-release whose
