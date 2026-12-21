@@ -365,8 +365,9 @@ a real release.
 
 **weekly run**: `release.yml` on its schedule, Wednesdays at 11:22 AM US Eastern. GitHub can start it
 hours late. The crawler also starts the same run with `new_only` as soon as it publishes a changed
-release catalog. It publishes a TP-Link release that
-has no build tag yet and does nothing when there is none. If a version already shipped as a
+release catalog, and mongodb-wolfi starts it after a new MongoDB 8.0 package. It publishes a TP-Link
+release that has no build tag yet, or rebuilds the stable image when a newer MongoDB 8.0 is out.
+Otherwise it does nothing. If a version already shipped as a
 pre-release has since gone stable, the existing image is retagged rather than rebuilt, since it is
 the same artifact at the same digest.
 
