@@ -1,7 +1,7 @@
 # Security status
 
 Release `v6.4.0.53-1` is published as `ghcr.io/jaturu/omada-controller:v6.4.0.53-1` and `ghcr.io/jaturu/omada-controller:v6.4.0.53-1-patched`.
-Re-scanned 2026-12-21 01:56 UTC against a vulnerability database built 2026-12-19 06:18 UTC.
+Re-scanned 2026-12-21 19:01 UTC against a vulnerability database built 2026-12-20 06:18 UTC.
 
 rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
 
@@ -20,7 +20,7 @@ All images are scanned for linux/amd64 in one run against the same database.
 |  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
 | `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 0 | 2 | 6 | 0 |
 | `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 41 | 6 |
-| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 33 | 65 | 11 |
+| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 25 | 61 | 11 |
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 1 | 3 | 1 |
 | `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 55 | 7 |
 
