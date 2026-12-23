@@ -1,7 +1,7 @@
 # Security status
 
 Release `v6.4.0.53-1` is published as `ghcr.io/jaturu/omada-controller:v6.4.0.53-1` and `ghcr.io/jaturu/omada-controller:v6.4.0.53-1-patched`.
-Re-scanned 2026-12-21 19:01 UTC against a vulnerability database built 2026-12-20 06:18 UTC.
+Re-scanned 2026-12-23 16:26 UTC against a vulnerability database built 2026-12-22 06:20 UTC.
 
 rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
 
@@ -15,14 +15,14 @@ All images are scanned for linux/amd64 in one run against the same database.
 
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
-| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 22 | 57 | 41 | 2 |
-|  | **Base: Wolfi, Java 21 (headless)** | **0** | **1** | **0** | **1** |
+| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 32 | 63 | 41 | 2 |
+|  | **Base: Wolfi, Java 21 (headless)** | **0** | **1** | **1** | **1** |
 |  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
-| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 0 | 2 | 6 | 0 |
+| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 10 | 8 | 6 | 0 |
 | `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 41 | 6 |
 | `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 25 | 61 | 11 |
 | `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 1 | 3 | 1 |
-| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 55 | 7 |
+| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 54 | 7 |
 
 ## Base
 
@@ -31,6 +31,7 @@ The Wolfi packages and Java. Both lines share them. `mongod` is in the image too
 | CVE | Severity | Packages | Fixed in |
 |---|---|---|---|
 | CVE-2026-146837 | High | glibc-2.44 2.44-r35 | No fix available |
+| CVE-2026-152923 | Medium | sqlite-libs 3.55.0-r0 | No fix available |
 | CVE-2026-145112 | Low | glibc-2.44 2.44-r35 | No fix available |
 
 ## Jars on the -patched line
@@ -39,6 +40,22 @@ Bundled jars still vulnerable after the swaps. A reviewed exception is listed in
 
 | CVE | Severity | Packages | Fixed in | Reviewed exception |
 |---|---|---|---|---|
+| CVE-2026-118580 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-135281 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-135329 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-135902 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-136767 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-136989 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-137115 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-138046 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-94232 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| GHSA-72q8-9rgw-5g6j | Critical | httpclient5 5.6.1 | 5.6.4 |  |
+| CVE-2026-132614 | High | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-133868 | High | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-135103 | High | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-136450 | High | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-137599 | High | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-137918 | High | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
 | GHSA-78wr-2p64-hpwj | High | commons-io 2.8.0 | 2.14.0 | commons-io 2.8.0 embedded inside velocity-engine-core 2.3, no jar to swap. |
 | GHSA-xxph-c9ww-hj94 | High | guava 32.1.0-jre | 33.7.2-android | guava 32 to 33 is a major version move, not swapped. |
 | GHSA-3g76-f9xq-8vp6 | Medium | vertx-core 4.5.25 | 4.5.27 |  |
@@ -50,4 +67,4 @@ Bundled jars still vulnerable after the swaps. A reviewed exception is listed in
 
 ## Jars on the vendor line
 
-TP-Link's jars as shipped: 22 Critical, 57 High, 41 Medium, 2 Low. Each one is listed in the [release notes](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.4.0.53-1).
+TP-Link's jars as shipped: 32 Critical, 63 High, 41 Medium, 2 Low. Each one is listed in the [release notes](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.4.0.53-1).
