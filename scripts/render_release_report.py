@@ -421,7 +421,7 @@ def render_summary(
 
 
 def heading_count(heading: str) -> str:
-    """'Bundled by TP-Link, reported here and not gated:' reads as a count lead-in."""
+    """'In jars bundled by TP-Link, which only TP-Link can fix:' reads as a count lead-in."""
     return heading.rstrip(":").rstrip()
 
 
@@ -457,7 +457,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--ignored-heading",
         default=DEFAULT_IGNORED_HEADING,
-        help="heading over Grype's ignored matches, which the vendor line reports rather than gates",
+        help="heading over Grype's ignored matches, which the vendor line uses for the bundled jars",
     )
     parser.add_argument(
         "--no-intro", action="store_true", help="omit the intro, for every image line after the first"

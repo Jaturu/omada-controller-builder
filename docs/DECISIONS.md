@@ -2,7 +2,7 @@
 
 The choices that shaped this project, with the reason for each. [`ARCHITECTURE.md`](ARCHITECTURE.md)
 describes how the result works, and [`VULNERABILITIES.md`](VULNERABILITIES.md) covers the image lines
-and their gates.
+and how each is scanned.
 
 ## Non-root only, no shell
 
@@ -19,11 +19,19 @@ update from TP-Link would fix. Upgrades that break the vendor code are left out,
 are listed in `VULNERABILITIES.md`. The patched line is for the maintainer's own testing and is not
 for production use.
 
+## Findings do not block releases
+
+A new advisory can appear at any time against software that has not changed. Stopping a release for
+it leaves users on an older image that usually has the same finding and more. So the scans report,
+the release page publishes the results, and an issue opens for each finding this project can fix.
+Failed builds and failed startup tests still stop a release, and so does a secret or a
+misconfiguration found in the source tree.
+
 ## Accepted findings are explicit
 
 When every available version of a component has a fixable finding, the build pins the version with
-the fewest and records the remaining finding, with its reason, in the accepted list that the gate
-reads. Nothing is suppressed silently.
+the fewest and records the remaining finding, with its reason, in the accepted list that the
+comparison with the vendor line reads. Nothing is suppressed silently.
 
 ## Native builds and small CI artifacts
 

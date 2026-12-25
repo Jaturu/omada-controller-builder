@@ -17,12 +17,12 @@ for line in "$@"; do
     case "$line" in
         vendor)
             suffix=""
-            note="Vendor line: TP-Link's software exactly as shipped. Findings in TP-Link's bundled jars are reported and do not gate this image, only TP-Link can fix them here. The Wolfi base gates on any fixable High or Critical."
-            heading="Bundled by TP-Link, reported here and not gated:"
+            note="Vendor line: TP-Link's software exactly as shipped. Findings in TP-Link's bundled jars are listed apart from the base, only TP-Link can fix them here."
+            heading="In jars bundled by TP-Link, which only TP-Link can fix:"
             count=(--count-ignored) ;;
         patched)
             suffix="-patched"
-            note="Patched line: third-party jars swapped for fixed releases, TP-Link's own code unchanged. WARNING: built for the maintainer's own testing, not supported by TP-Link or this project, never for production use. Gates on every fixable High or Critical except the reviewed exceptions below."
+            note="Patched line: third-party jars swapped for fixed releases, TP-Link's own code unchanged. WARNING: built for the maintainer's own testing, not supported by TP-Link or this project, never for production use."
             heading="Reviewed exceptions, see .grype-ignore.yaml:"
             count=() ;;
         *) echo "release-notes.sh: unknown line $line" >&2; exit 1 ;;

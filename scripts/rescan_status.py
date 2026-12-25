@@ -196,11 +196,12 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
         "",
         "rescan.yml regenerates this page weekly and after every release from the SBOMs "
         "attached to the published images. The release notes are the build-time snapshot and "
-        "do not change. This page counts every known finding including the ones the release "
-        "gates allow. The reference images are counted the same way.",
+        "do not change. This page counts every known finding including the reviewed "
+        "exceptions. The reference images are counted the same way.",
         "",
-        "A High or Critical base finding with a fix opens a GitHub issue. The issue closes "
-        "once a re-scan no longer finds it.",
+        "A High or Critical finding with a fix opens a GitHub issue when it is in the base or in a jar on "
+        "the -patched line, unless it is a reviewed exception. The issue closes once a re-scan no "
+        "longer finds it.",
         "",
         "## Compared with other images",
         "",
@@ -233,12 +234,39 @@ def render_status(image, tag, vendor, patched, rows, repo) -> str:
     return "\n".join(out)
 
 
-def issues(docs: list[dict], tag: str) -> list[dict]:
-    """High and Critical base findings with a fix. A rebuild picks those up."""
+def from_trivy(doc: dict) -> dict:
+    """A Trivy report in the shape of a Grype one. Trivy leaves out its exceptions itself."""
+    matches = []
+    for result in doc.get("Results") or []:
+        kind = JARS if result.get("Type") == "jar" else result.get("Type") or ""
+        for vuln in result.get("Vulnerabilities") or []:
+            fixed = vuln.get("FixedVersion")
+            matches.append({
+                "vulnerability": {
+                    "id": vuln.get("VulnerabilityID"),
+                    "severity": (vuln.get("Severity") or "Unknown").capitalize(),
+                    "fix": {"versions": [fixed] if fixed else []},
+                },
+                # Java packages are group:artifact in Trivy, artifact in Grype.
+                "artifact": {
+                    "name": (vuln.get("PkgName") or "unknown").rsplit(":", 1)[-1],
+                    "version": vuln.get("InstalledVersion") or "",
+                    "type": kind,
+                },
+            })
+    return {"matches": matches}
+
+
+def _fixable(item: dict) -> bool:
+    return item["severity"] in ISSUE_SEVERITIES and bool(item["fix"])
+
+
+def _base_issues(docs: list[dict], tag: str) -> list[dict]:
+    """One per CVE. A rebuild picks up the fix."""
     found: dict[str, dict] = {}
     for doc in docs:
         for item in findings(doc, "base"):
-            if item["severity"] not in ISSUE_SEVERITIES or not item["fix"]:
+            if not _fixable(item):
                 continue
             entry = found.setdefault(item["id"], {**item, "packages": []})
             for package in item["packages"]:
@@ -264,6 +292,39 @@ def issues(docs: list[dict], tag: str) -> list[dict]:
     return out
 
 
+def _jar_issues(docs: list[dict], tag: str) -> list[dict]:
+    """One per library on the -patched image, since one new version fixes all its findings."""
+    found: dict[str, dict[str, dict]] = {}
+    for doc in docs:
+        for item in findings({"matches": doc.get("matches")}, "jars"):
+            if _fixable(item):
+                for package in item["packages"]:
+                    found.setdefault(package.split(" ", 1)[0], {}).setdefault(item["id"], item)
+    out = []
+    for name in sorted(found):
+        items = sorted(found[name].values(), key=lambda e: (_rank(e["severity"]), e["id"]))
+        out.append({
+            "title": f"Update {name} in the -patched image",
+            "body": "\n".join([
+                f"The re-scan found these in `{name}` in release `{tag}-patched`.",
+                "",
+                *_findings_table(items, with_reason=False),
+                "",
+                "Pin a fixed version in `image/build/jar-patches/`, or record why none works in "
+                "`.grype-ignore.yaml` and `.trivyignore.yaml`. See "
+                "[docs/VULNERABILITIES.md](../blob/main/docs/VULNERABILITIES.md).",
+                "",
+                "This issue closes itself once a release without them is re-scanned.",
+            ]),
+        })
+    return out
+
+
+def issues(docs: list[dict], tag: str) -> list[dict]:
+    """High and Critical findings with a fix and no reviewed exception."""
+    return _base_issues(docs, tag) + _jar_issues(docs, tag)
+
+
 def _load(path: Path) -> dict:
     return json.loads(path.read_text())
 
@@ -275,6 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", required=True, help="owner/name, for the release link")
     parser.add_argument("--vendor", required=True, type=Path, help="Grype report of TAG")
     parser.add_argument("--patched", required=True, type=Path, help="Grype report of TAG-patched")
+    parser.add_argument("--patched-trivy", type=Path, help="Trivy report of TAG-patched, for the issues")
     parser.add_argument("--reference", action="append", default=[], metavar="IMAGE|PART=GRYPE_JSON")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--badge-base", type=Path)
@@ -310,7 +372,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.readme:
         args.readme.write_text(replace_block(args.readme.read_text(), readme_block(rows, scan_dates(vendor)[0])))
     if args.issues:
-        args.issues.write_text(json.dumps(issues([vendor, patched], args.tag), indent=2) + "\n")
+        docs = [vendor, patched]
+        if args.patched_trivy:
+            docs.append(from_trivy(_load(args.patched_trivy)))
+        args.issues.write_text(json.dumps(issues(docs, args.tag), indent=2) + "\n")
     return 0
 
 

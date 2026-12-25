@@ -15,8 +15,8 @@ Security is the first priority. This project addresses it with:
 - **A verified source.** TP-Link publishes no signatures or checksums for its downloads. The
   tarball's SHA256 is recorded the first time it is fetched, every build is checked against it,
   and the filename and hash are baked into the image at `/OMADA-VERSION.txt`.
-- **Scans that block a release.** Every build gets an SBOM and is scanned by Grype and Trivy. A
-  failed scan stops the release, and every release publishes its full vulnerability report.
+- **Published scan results.** Every build gets an SBOM and is scanned by Grype and Trivy. Every
+  release publishes its full vulnerability report, and findings this project can fix open an issue.
 - **Signed images.** Cosign keyless signatures tie each image to this repository's release
   workflow. The SBOM and scan reports are attached to the image in the registry.
 - **Locked inputs.** Every release ships an apko lock file that pins each package by version and
@@ -119,7 +119,7 @@ It is not supported by TP-Link or by this project, and must not be used in a pro
 environment under any circumstances. Use the vendor image for anything that matters.
 
 See [`docs/VULNERABILITIES.md`](docs/VULNERABILITIES.md) for what each line changes, how each is
-gated, and how the swapped lines are tested.
+scanned, and how the swapped lines are tested.
 
 ## Verifying a published image
 
@@ -159,7 +159,7 @@ oras discover --platform linux/amd64 --format tree ghcr.io/jaturu/omada-controll
 What a signature here proves: this exact digest was built and signed by that workflow, on `main`,
 in this repository, and the certificate is recorded in Sigstore's public transparency log. What it
 does not prove: that the image is free of vulnerabilities, or that TP-Link had anything to do with
-it. The scan gates are a separate claim, and the published reports are a snapshot taken at build
+it. The scans are a separate claim, and the published reports are a snapshot taken at build
 time rather than a live statement, so a later advisory against the same packages will not appear in
 them.
 
@@ -316,7 +316,7 @@ been built.
 Every image build goes through a build→test→scan→sign→attach→publish pipeline. Each image line
 builds both architectures in one pass and is pushed by digest, so nothing is reachable by any tag
 until it has passed. Then: a smoke test that boots the controller, SBOM (Syft), vulnerability
-gates (Grype + Trivy, set per line), keyless signing via OIDC (Cosign), SBOM and scan reports
+scans (Grype + Trivy, reported and never blocking), keyless signing via OIDC (Cosign), SBOM and scan reports
 attached to the platform digests (ORAS), and only then a release tag. See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#cicd-pipeline) for the full design.
 
@@ -395,7 +395,7 @@ release, and it appears on the
 
 TP-Link bundles several hundred third-party Java libraries with the controller, and many carry
 High and Critical advisories that already have fixes upstream. Often the fix is nothing more than
-a newer jar. The vendor line reports these findings in every release without gating on them,
+a newer jar. The vendor line reports these findings in every release without holding back for them,
 since only TP-Link can fix them.
 
 The patched line shows how many of those findings a library update alone would clear. It is
@@ -405,7 +405,7 @@ vendor line.
 
 [Compare the vendor and patched findings for the latest release](https://github.com/Jaturu/omada-controller-builder/releases/latest).
 The release page summarizes both lines, and the attached `release-report.md` lists every finding.
-[`docs/VULNERABILITIES.md`](docs/VULNERABILITIES.md) covers how each line is built and gated, and
+[`docs/VULNERABILITIES.md`](docs/VULNERABILITIES.md) covers how each line is built and scanned, and
 the findings no jar swap can fix.
 
 ## Validating changes locally
@@ -454,7 +454,7 @@ compose/                   Docker Compose example
 scripts/                   report rendering, scanner wrapper, validation
 test/                      pytest suites, report fixtures, smoke test, parity harness
 docs/ARCHITECTURE.md       how this project's pieces fit together
-docs/VULNERABILITIES.md    the two image lines, their gates, and what no jar swap can fix
+docs/VULNERABILITIES.md    the two image lines, their scans, and what no jar swap can fix
 docs/DECISIONS.md          why the main design choices were made
 .github/workflows/         CI: release.yml (sole image pipeline), rescan.yml (security status)
 ```
