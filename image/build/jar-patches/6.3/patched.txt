@@ -4,11 +4,11 @@
 # Fields: group-path artifact classifier(- if none) from to sha256
 
 # Tomcat 10.1, embedded HTTP server behind the UI and portal
-org/apache/tomcat tomcat-annotations-api - 10.1.55 10.1.62 acd3f20cb12c8c0b2d982a9d614023daab3de724b3ca84457c27a5c9e57c59fe
-org/apache/tomcat/embed tomcat-embed-core - 10.1.55 10.1.62 cda7ac26ff25345653f2aabcd38a53076fd2f2a305ae30c7fcaf55d38090903e
-org/apache/tomcat/embed tomcat-embed-el - 10.1.55 10.1.62 ce5ef174b1767429fa1fa7b0edd18a2382adf012b6832237dbf38a7619c6da34
-org/apache/tomcat/embed tomcat-embed-jasper - 10.1.55 10.1.62 aa523e0c2a2a6c907655ffb473813ea6013107b11fb86a21cf8bbc54e49b60f0
-org/apache/tomcat/embed tomcat-embed-websocket - 10.1.55 10.1.62 332cdf85e4a13be7902e1f4ca5c1f59249ed1a036a217cbca935a21371cd8f9c
+org/apache/tomcat tomcat-annotations-api - 10.1.55 10.1.63 f72f0848fe4949d86035c1f1aed097876a3eba7894ea4f10f1c6edee51aab558
+org/apache/tomcat/embed tomcat-embed-core - 10.1.55 10.1.63 75093529ec91c3975d6eb06cfc0fc3dbf1b3e36cced3ea0800277329cc2843b2
+org/apache/tomcat/embed tomcat-embed-el - 10.1.55 10.1.63 f0c0c32113e13909cbd8cafd79a7eb52e43e4744b53eee9af6ab2e761bdc6ddb
+org/apache/tomcat/embed tomcat-embed-jasper - 10.1.55 10.1.63 1c690db0c07f487512ae9632445b701d9ec7f3d424fffa6de5ec2b0bb0dd17f7
+org/apache/tomcat/embed tomcat-embed-websocket - 10.1.55 10.1.63 dad7b90a12c2aad225bb2107290e132d299d361d4a813c2075967db9a49af4e7
 
 # Netty 4.1, the whole set moves together
 io/netty netty-all - 4.1.133.Final 4.1.141.Final f8422fcc2df168ca690ec6ef50e1f63abc54b9f0be0bf6e105f00259b4a7dc2f
@@ -94,7 +94,8 @@ com/fasterxml/jackson/datatype jackson-datatype-jdk8 - 2.16.1 2.18.12 e1dbd54f79
 com/fasterxml/jackson/datatype jackson-datatype-jsr310 - 2.16.1 2.18.12 bfea00e5943be62b8d126fa679fb607f3ae2c0e0c6495477c866a715bb54a04e
 com/fasterxml/jackson/module jackson-module-parameter-names - 2.16.1 2.18.12 0a19c3a10fc1b714c11c5d6ba2d23392259b6798fb418fc5e288ca495d79f10b
 
-# Apache HttpCore 5.3 to 5.4, the 5.3 series has no fix
+# Apache HttpClient 5.4 to 5.6 and HttpCore 5.3 to 5.4, the older series have no fix
+org/apache/httpcomponents/client5 httpclient5 - 5.4.4 5.6.6 2e2fb96fc27720398c93c90ce7564ccf1625cc26b101e92a3874814982ed51d4
 org/apache/httpcomponents/core5 httpcore5 - 5.3.6 5.4.4 b08e3c3a440fec2029e89980134c7c787dd6796454641ad1eafb81478d7e8b0b
 org/apache/httpcomponents/core5 httpcore5-h2 - 5.3.6 5.4.4 9a61441889f9b222ce99581977cc549b4dfca7ac9d2841582c1e57a31fa65b48
 

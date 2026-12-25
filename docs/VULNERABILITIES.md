@@ -45,7 +45,8 @@ Jar lists live in `image/build/jar-patches/<major>.<minor>/patched.txt`, one per
 - Tier 1: patch releases within the same series, for any library with a fixable High or
   Critical finding.
 - Tier 2: minor-version moves where the series TP-Link ships has no fix, such as Jackson 2.16 to
-  2.18 on 6.3, Bouncy Castle 1.84 to 1.87, HttpCore 5.3 to 5.4 and lz4-java 1.10 to 1.11.
+  2.18 and HttpClient 5.4 to 5.6 on 6.3, Bouncy Castle 1.84 to 1.87, HttpCore 5.3 to 5.4 and
+  lz4-java 1.10 to 1.11.
 
 Major-version moves are left out, such as Guava 32 to 33, since they are the swaps most likely to
 break TP-Link's code. Their findings are reviewed exceptions. So is a copy of commons-io embedded
@@ -65,11 +66,8 @@ from a real report of its own scanner. A second check, `scripts/compare_findings
 patched line if it has any finding the vendor image does not, unless the advisory is listed in
 `image/build/jar-patches/accepted-findings.txt` as a reviewed trade-off.
 
-The one accepted is Tomcat's CVE-2026-133325, a Critical in 10.1.62 and 11.0.28 to 11.0.29 that
-the vendor's older Tomcat does not have. 10.1.61 and 11.0.27 avoid it but carry two Critical and six
-High advisories that only 10.1.62 and 11.0.29 fix. One exception is better than eight, so the lists
-pin 10.1.62 and 11.0.29. Recheck at every vendor release, and drop the exception once Tomcat ships
-a release past that range.
+That list is empty now. Add an entry only when every available version of a library has a finding
+the vendor image does not, and remove it once a release without the finding ships.
 
 ## How the lines are packaged
 

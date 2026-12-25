@@ -21,5 +21,3 @@ vulnerabilities:
     statement: "spring-webmvc, 6.3 only: fixed only in Spring 7.0, no 6.2 release. A major move under Spring Boot 3.5."
   - id: CVE-2026-41717
     statement: "spring-data-mongodb 4.4, 6.3 only: the fix needs MongoDB driver 5, which breaks TP-Link's code. Needs a vendor release."
-  - id: CVE-2026-133325
-    statement: "Tomcat 10.1.62 and 11.0.29: no release fixes the older advisories without this one. Recheck at every vendor release."
