@@ -1,11 +1,11 @@
 # Security status
 
 Release `v6.4.0.53-1` is published as `ghcr.io/jaturu/omada-controller:v6.4.0.53-1` and `ghcr.io/jaturu/omada-controller:v6.4.0.53-1-patched`.
-Re-scanned 2026-12-25 02:07 UTC against a vulnerability database built 2026-12-23 06:20 UTC.
+Re-scanned 2026-12-25 02:31 UTC against a vulnerability database built 2026-12-23 06:20 UTC.
 
-rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
+rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the reviewed exceptions. The reference images are counted the same way.
 
-A High or Critical base finding with a fix opens a GitHub issue. The issue closes once a re-scan no longer finds it.
+A High or Critical finding with a fix opens a GitHub issue when it is in the base or in a jar on the -patched line, unless it is a reviewed exception. The issue closes once a re-scan no longer finds it.
 
 ## Compared with other images
 
