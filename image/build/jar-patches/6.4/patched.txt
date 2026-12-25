@@ -4,11 +4,11 @@
 # Fields: group-path artifact classifier(- if none) from to sha256
 
 # Tomcat 11.0, embedded HTTP server behind the UI and portal
-org/apache/tomcat tomcat-annotations-api - 11.0.22 11.0.29 9271ec566115f35ef84649f31f45704e1e7b4b94da74a59d0780d1faa4668379
-org/apache/tomcat/embed tomcat-embed-core - 11.0.22 11.0.29 45302cad046c8b8c51ba80b34f2a01d1c75a66792587c3ac5e8fda9ff8abf837
-org/apache/tomcat/embed tomcat-embed-el - 11.0.22 11.0.29 7d0dcc2b9720333e459209426fb23f135d63dbfc3afc8918801b70549503ee3c
-org/apache/tomcat/embed tomcat-embed-jasper - 11.0.22 11.0.29 230b98b0f56fcebc8e4a848a47beb1bb7e0c296d4c56ef3d1aa9fced9018d7e6
-org/apache/tomcat/embed tomcat-embed-websocket - 11.0.22 11.0.29 ed88cd7a77ff5ab5baeee57eb804bb39c433c79ebf636b2e185facd42280d6f0
+org/apache/tomcat tomcat-annotations-api - 11.0.22 11.0.30 1d1c75142eab38a1626740c69100d51b2fa69decdad6164d7cfb74aa3799d69f
+org/apache/tomcat/embed tomcat-embed-core - 11.0.22 11.0.30 0743278a16033d44e83f70dd26f5a7cfad2d8d7f6068c76cfc3201c89a1323a9
+org/apache/tomcat/embed tomcat-embed-el - 11.0.22 11.0.30 86efcb8abd3a2aba0abafc8cf970fe83a4cbaa74ea81d80e5a55b32a38046396
+org/apache/tomcat/embed tomcat-embed-jasper - 11.0.22 11.0.30 8a09bb4e2c3f2645af86d29ae6efba81beb5c84a428616ca4548d60b5e35cbd9
+org/apache/tomcat/embed tomcat-embed-websocket - 11.0.22 11.0.30 0c3ec8f4da2fb0235c9d95b2043f08e6966233cb1bc93264fe58a685e37ef0e9
 
 # Netty 4.1, the whole set moves together
 io/netty netty-all - 4.1.133.Final 4.1.141.Final f8422fcc2df168ca690ec6ef50e1f63abc54b9f0be0bf6e105f00259b4a7dc2f
@@ -69,7 +69,8 @@ com/fasterxml/jackson/datatype jackson-datatype-jsr310 - 2.21.4 2.21.8 63a085450
 tools/jackson/core jackson-core - 3.1.4 3.1.8 762caa009970e8c35527fcc2cfbde50afed0d6a195ee4a7fac22d80fea72c471
 tools/jackson/core jackson-databind - 3.1.4 3.1.8 2e7583c96f3eaf11591a727c75278b25a0f1227d29a7c5e8306f252f441bfb58
 
-# Apache HttpCore 5.4
+# Apache HttpClient 5.6 and HttpCore 5.4, patch releases
+org/apache/httpcomponents/client5 httpclient5 - 5.6.1 5.6.6 2e2fb96fc27720398c93c90ce7564ccf1625cc26b101e92a3874814982ed51d4
 org/apache/httpcomponents/core5 httpcore5 - 5.4.2 5.4.4 b08e3c3a440fec2029e89980134c7c787dd6796454641ad1eafb81478d7e8b0b
 org/apache/httpcomponents/core5 httpcore5-h2 - 5.4.2 5.4.4 9a61441889f9b222ce99581977cc549b4dfca7ac9d2841582c1e57a31fa65b48
 

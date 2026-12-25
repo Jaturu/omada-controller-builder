@@ -12,6 +12,3 @@ ignore:
 
   - vulnerability: GHSA-x96m-rh44-vgv8
     reason: "shiro-core, 6.3 only: the fix is Shiro 2, which TP-Link's code cannot run on (NoSuchMethodError at startup). Needs a vendor release."
-
-  - vulnerability: CVE-2026-133325
-    reason: "Tomcat 10.1.62 and 11.0.29: no release fixes the older advisories without this one. Recheck at every vendor release."
