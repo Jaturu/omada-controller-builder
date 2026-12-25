@@ -24,20 +24,18 @@ Security is the first priority. This project addresses it with:
 - **Prompt updates.** New TP-Link releases are discovered and built automatically.
 
 <!-- security-table:start -->
-**The base this project builds is the least vulnerable base compared here.**
-
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
-| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 32 | 63 | 41 | 2 |
-|  | **Base: Wolfi, Java 21 (headless)** | **0** | **1** | **1** | **1** |
+| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 33 | 65 | 41 | 2 |
+|  | Base: Wolfi, Java 21 (headless) | 0 | 1 | 1 | 1 |
 |  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
-| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 10 | 8 | 6 | 0 |
-| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 41 | 6 |
-| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 25 | 61 | 11 |
-| `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 1 | 3 | 1 |
-| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 54 | 7 |
+| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 11 | 8 | 6 | 0 |
+| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 50 | 6 |
+| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 26 | 61 | 11 |
+| `cgr.dev/chainguard/jre:latest` | **Base: Java (newest), full JRE** | **0** | **0** | **3** | **0** |
+| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 55 | 7 |
 
-Known vulnerabilities for linux/amd64 found by Grype on 2026-12-23. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
+Known vulnerabilities for linux/amd64 found by Grype on 2026-12-25. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
 <!-- security-table:end -->
 
 ## Quick start

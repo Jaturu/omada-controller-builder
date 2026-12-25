@@ -1,7 +1,7 @@
 # Security status
 
 Release `v6.4.0.53-1` is published as `ghcr.io/jaturu/omada-controller:v6.4.0.53-1` and `ghcr.io/jaturu/omada-controller:v6.4.0.53-1-patched`.
-Re-scanned 2026-12-23 16:26 UTC against a vulnerability database built 2026-12-22 06:20 UTC.
+Re-scanned 2026-12-25 02:07 UTC against a vulnerability database built 2026-12-23 06:20 UTC.
 
 rescan.yml regenerates this page weekly and after every release from the SBOMs attached to the published images. The release notes are the build-time snapshot and do not change. This page counts every known finding including the ones the release gates allow. The reference images are counted the same way.
 
@@ -11,18 +11,16 @@ A High or Critical base finding with a fix opens a GitHub issue. The issue close
 
 All images are scanned for linux/amd64 in one run against the same database.
 
-**The base this project builds is the least vulnerable base compared here.**
-
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
-| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 32 | 63 | 41 | 2 |
-|  | **Base: Wolfi, Java 21 (headless)** | **0** | **1** | **1** | **1** |
+| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 33 | 65 | 41 | 2 |
+|  | Base: Wolfi, Java 21 (headless) | 0 | 1 | 1 | 1 |
 |  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
-| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 10 | 8 | 6 | 0 |
-| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 41 | 6 |
-| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 25 | 61 | 11 |
-| `cgr.dev/chainguard/jre:latest` | Base: Java (newest), full JRE | 0 | 1 | 3 | 1 |
-| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 54 | 7 |
+| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 11 | 8 | 6 | 0 |
+| `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 50 | 6 |
+| `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 26 | 61 | 11 |
+| `cgr.dev/chainguard/jre:latest` | **Base: Java (newest), full JRE** | **0** | **0** | **3** | **0** |
+| `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 55 | 7 |
 
 ## Base
 
@@ -30,9 +28,11 @@ The Wolfi packages and Java. Both lines share them. `mongod` is in the image too
 
 | CVE | Severity | Packages | Fixed in |
 |---|---|---|---|
-| CVE-2026-146837 | High | glibc-2.44 2.44-r35 | No fix available |
+| CVE-2026-146837 | High | glibc-2.44 2.44-r35, glibc-2.44-locale-posix 2.44-r35, ld-linux-2.44 2.44-r35, libcrypt1-2.44 2.44-r35 | 2.44-r38 |
 | CVE-2026-152923 | Medium | sqlite-libs 3.55.0-r0 | No fix available |
-| CVE-2026-145112 | Low | glibc-2.44 2.44-r35 | No fix available |
+| CVE-2026-145112 | Low | glibc-2.44 2.44-r35, glibc-2.44-locale-posix 2.44-r35, ld-linux-2.44 2.44-r35, libcrypt1-2.44 2.44-r35 | 2.44-r37 |
+| GHSA-6x5v-fg4j-mr8r | Unknown | glibc-2.44 2.44-r35, glibc-2.44-locale-posix 2.44-r35, ld-linux-2.44 2.44-r35, libcrypt1-2.44 2.44-r35 | 2.44-r38 |
+| GHSA-96c9-9hf6-38qm | Unknown | glibc-2.44 2.44-r35, glibc-2.44-locale-posix 2.44-r35, ld-linux-2.44 2.44-r35, libcrypt1-2.44 2.44-r35 | 2.44-r37 |
 
 ## Jars on the -patched line
 
@@ -45,6 +45,7 @@ Bundled jars still vulnerable after the swaps. A reviewed exception is listed in
 | CVE-2026-135329 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
 | CVE-2026-135902 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
 | CVE-2026-136767 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
+| CVE-2026-136824 | Critical | tomcat-embed-websocket 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
 | CVE-2026-136989 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
 | CVE-2026-137115 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
 | CVE-2026-138046 | Critical | tomcat-embed-core 11.0.29 | 9.0.125, 10.1.63, 11.0.30 |  |
@@ -67,4 +68,4 @@ Bundled jars still vulnerable after the swaps. A reviewed exception is listed in
 
 ## Jars on the vendor line
 
-TP-Link's jars as shipped: 32 Critical, 63 High, 41 Medium, 2 Low. Each one is listed in the [release notes](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.4.0.53-1).
+TP-Link's jars as shipped: 33 Critical, 65 High, 41 Medium, 2 Low. Each one is listed in the [release notes](https://github.com/Jaturu/omada-controller-builder/releases/tag/v6.4.0.53-1).
