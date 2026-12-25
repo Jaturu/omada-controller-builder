@@ -180,8 +180,9 @@ misconfiguration scan of the source tree on those pushes.
 re-scans the SBOMs attached to the newest stable release with Grype. It also builds and scans the
 reference images in `scripts/reference-images.sh`. Then `scripts/rescan_status.py` rewrites
 `docs/security-status.md`, the badge files and the README comparison table in one commit through
-the Actions token. A High or Critical base finding with a fix opens an issue. The next re-scan
-closes it once the finding is gone. It never blocks anything.
+the Actions token. A High or Critical finding with a fix opens an issue: one per CVE in the base,
+one per library for the jars on the patched line. Trivy also scans the patched line there, for the
+issues only. A later re-scan closes an issue once the finding is gone. It never blocks anything.
 
 Renaming that file breaks signature verification. The keyless certificate binds the workflow path
 and ref, so the public verification identity is
@@ -229,17 +230,19 @@ are kept as a run artifact for the release.
 `test/smoke/lifecycle.sh` on both architectures on the bundled MongoDB: the setup
 wizard, a login, and a graceful restart on the same volume, failing if `mongod` reports an
 unclean shutdown. It reports only, the gate does not read it. `scan` runs per line and per
-platform: a Syft SBOM, then Grype and Trivy, each with the line's own gate (see
-[`VULNERABILITIES.md`](VULNERABILITIES.md)). Both scanners read the SBOM rather than the image.
+platform: a Syft SBOM, then Grype and Trivy, each with the line's own policy (see
+[`VULNERABILITIES.md`](VULNERABILITIES.md)). Findings are reported and never fail the job. A
+scanner that cannot run does. Both scanners read the SBOM rather than the image.
 An image scan in Trivy skips files that an installed package owns, and the Omada apk owns every
 jar, so it would miss them all. The SBOM and both scan reports are then attached to the platform
 digest as OCI referrers (ORAS). The source scan (Trivy `secret,misconfig`) runs once, on
-the vendor amd64 leg. Every leg records a verdict and uploads its reports even when it fails, so a
+the vendor amd64 leg, and fails it on a High or Critical result. Every leg records a verdict and uploads its reports even when it fails, so a
 failure leaves something to read.
 
 `gate` reads the verdicts and decides which lines publish. The vendor line must pass, or nothing
-publishes, since the patched line shares its base. Patched needs a clean smoke test, its gates,
-and no finding the vendor image lacks (`scripts/compare_findings.py`). The run summary has a table of every line's result.
+publishes. A line passes when it was built, passed its smoke test and was scanned on every platform,
+whatever the scans found. The run summary has a table of every line's result, including whether
+patched has a finding the vendor image lacks (`scripts/compare_findings.py`).
 
 `publish` records SLSA build provenance for each passing index with GitHub's attestation action,
 stored next to the image on GHCR. It signs each passing index with `--recursive` so platform digests carry signatures too,
@@ -282,7 +285,7 @@ one place rather than at each guarded step.
 
 - **validate**: a push to `main`, a `workflow_dispatch` from any branch other than `main`, or one
   on `main` without `publish` or `pin_version`. Merges are built and scanned on every push but
-  released only on purpose, so a day of merges does not pile up release numbers. Builds and scans with the real blocking gates, then stops, leaving the index
+  released only on purpose, so a day of merges does not pile up release numbers. Builds, tests and scans like a release, then stops, leaving the index
   reachable only by digest.
   Never promoted, tagged or signed. This is what catches a broken entrypoint, melange or apko
   recipe, or `install.sh` change before it reaches `main`, and with a pin it can validate a chosen
@@ -342,10 +345,10 @@ on it, and a pull request starts no build.
 
 ### Release reports
 
-Each release publishes what its gates saw. `scripts/release-notes.sh` runs
+Each release publishes what its scans found. `scripts/release-notes.sh` runs
 `scripts/render_release_report.py` twice per published line. The release page gets a summary:
 per-platform finding counts, the reviewed exceptions, and for the vendor line a count of
-TP-Link's bundled-jar findings, which are reported, not gated. Every finding goes into
+TP-Link's bundled-jar findings. Every finding goes into
 `release-report.md`, attached with the raw JSON as release assets named `<line>.<file>`. The full
 report lists each finding once per line, with a Platforms column only where amd64 and arm64
 differ. That is permanent and browsable with no tooling, which run artifacts and registry

@@ -106,6 +106,40 @@ def test_issues_cover_fixable_base_findings_only():
     assert "3.1" in issues[0]["body"]
 
 
+def test_swapped_jar_findings_share_one_issue_per_library():
+    grype = _doc(matches=[
+        _match("CVE-2", "Critical", "tomcat-embed-core", kind="java-archive", fix=["11.0.30"]),
+        _match("CVE-3", "High", "tomcat-embed-core", kind="java-archive", fix=["11.0.30"]),
+        _match("CVE-4", "High", "guava", kind="java-archive"),
+        _match("CVE-5", "Medium", "okio", kind="java-archive", fix=["3.4.0"]),
+    ])
+    issues = rs.issues([VENDOR, grype], "v1-1")
+    assert [i["title"] for i in issues] == [
+        "CVE-1 in libcrypto3, libssl3", "Update tomcat-embed-core in the -patched image"]
+    assert "| CVE-2 | Critical |" in issues[1]["body"] and "| CVE-3 | High |" in issues[1]["body"]
+
+
+def test_reviewed_jar_exceptions_open_no_issue():
+    excepted = _match("CVE-6", "Critical", "guava", kind="java-archive", fix=["33.0"], reason="major move")
+    assert rs.issues([_doc(ignored=[excepted])], "v1-1") == []
+
+
+def test_trivy_findings_join_the_grype_ones():
+    trivy = {"Results": [
+        {"Type": "wolfi", "Vulnerabilities": [
+            {"VulnerabilityID": "CVE-1", "PkgName": "libssl3", "InstalledVersion": "1.0",
+             "FixedVersion": "3.1", "Severity": "HIGH"}]},
+        {"Type": "jar", "Vulnerabilities": [
+            {"VulnerabilityID": "CVE-7", "PkgName": "org.springframework:spring-web",
+             "InstalledVersion": "6.2.19", "FixedVersion": "7.0.9", "Severity": "HIGH"}]},
+        {"Type": "gobinary"},
+    ]}
+    issues = rs.issues([PATCHED, rs.from_trivy(trivy)], "v1-1")
+    assert [i["title"] for i in issues] == [
+        "CVE-1 in libssl3", "Update spring-web in the -patched image"]
+    assert "spring-web 6.2.19" in issues[1]["body"] and "7.0.9" in issues[1]["body"]
+
+
 def test_main_writes_every_output(tmp_path):
     for name, doc in (("vendor", VENDOR), ("patched", PATCHED), ("ref", _doc([_match("CVE-9", "Medium", "x")]))):
         (tmp_path / f"{name}.json").write_text(json.dumps(doc))

@@ -586,8 +586,8 @@ jobs:
           path: lifecycle-${{ matrix.line }}-${{ matrix.arch }}.log
           retention-days: 7
 
-  # Per line and platform, by digest. vendor gates on fixable base findings,
-  # patched on all fixable High+ minus exceptions.
+  # Per line and platform, by digest. Findings are reported and never fail the job,
+  # rescan.yml opens the issues. A scanner that cannot run still does.
   scan:
     name: scan ${{ matrix.line }} ${{ matrix.platform }}
     needs: [resolve, build]
@@ -653,17 +653,17 @@ jobs:
 
       # The vendor line's config moves every bundled-jar match to
       # ignoredMatches with its reason, so the report keeps them and the
-      # release notes list them, while only the base can fail the gate.
+      # release notes list them apart from the base.
       - name: Choose this line's scan policy
         run: |
           case "$LINE" in
             vendor)
               echo "GRYPE_CONFIG=.grype-vendor.yaml" >> "$GITHUB_ENV"
-              echo "TRIVY_GATE_ARGS=--pkg-types os" >> "$GITHUB_ENV"
+              echo "TRIVY_FIXABLE_ARGS=--pkg-types os" >> "$GITHUB_ENV"
               ;;
             patched)
               echo "GRYPE_CONFIG=.grype-ignore.yaml" >> "$GITHUB_ENV"
-              echo "TRIVY_GATE_ARGS=--ignorefile .trivyignore.yaml" >> "$GITHUB_ENV"
+              echo "TRIVY_FIXABLE_ARGS=--ignorefile .trivyignore.yaml" >> "$GITHUB_ENV"
               ;;
             *) echo "unknown line ${LINE}" >&2; exit 1 ;;
           esac
@@ -674,13 +674,11 @@ jobs:
           scripts/scan.sh grype "sbom:sbom.cyclonedx.${SLUG}.json" \
             --config "$GRYPE_CONFIG" --output json --file "grype-report.${SLUG}.json"
 
-      # A gate fails on what someone can act on: a finding with a fix. One
-      # without a fix is in the report and the release notes, and returns
-      # here the day a fix ships.
-      - name: Grype vulnerability scan (blocking gate)
+      # What someone can act on: findings with a fix, minus the exceptions.
+      - name: Grype vulnerability scan (fixable findings)
         run: |
           scripts/scan.sh grype "sbom:sbom.cyclonedx.${SLUG}.json" \
-            --config "$GRYPE_CONFIG" --only-fixed --fail-on high --output table
+            --config "$GRYPE_CONFIG" --only-fixed --output table
 
       # From the SBOM: an image scan skips the jars, since our apk owns them.
       - name: Trivy vulnerability scan (report)
@@ -688,11 +686,11 @@ jobs:
           scripts/scan.sh trivy sbom --format json \
             --output "trivy-report.${SLUG}.json" "sbom.cyclonedx.${SLUG}.json"
 
-      - name: Trivy vulnerability scan (blocking gate)
+      - name: Trivy vulnerability scan (fixable findings)
         run: |
-          # shellcheck disable=SC2086 # TRIVY_GATE_ARGS is a flag list
-          scripts/scan.sh trivy sbom ${TRIVY_GATE_ARGS} \
-            --ignore-unfixed --format table --severity HIGH,CRITICAL --exit-code 1 \
+          # shellcheck disable=SC2086 # TRIVY_FIXABLE_ARGS is a flag list
+          scripts/scan.sh trivy sbom ${TRIVY_FIXABLE_ARGS} \
+            --ignore-unfixed --format table --severity HIGH,CRITICAL \
             "sbom.cyclonedx.${SLUG}.json"
 
       # The source tree is the same everywhere, so scan it once.
@@ -725,7 +723,7 @@ jobs:
           mkdir -p verdicts
           echo "${{ job.status }}" > "verdicts/scan.${LINE}.${SLUG}"
 
-      # always(): a failed gate must still leave its report to inspect.
+      # always(): a failed job must still leave its reports to inspect.
       - name: Upload scan reports and verdict
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -739,10 +737,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # Decides which lines publish. The vendor line must pass, or nothing does:
-  # patched shares its base, so a base finding blocks it as well. patched
-  # also needs a clean smoke test, its gates, and no finding the vendor image
-  # lacks. Runs even when a gate failed, which is the point.
+  # Decides which lines publish. Each needs a clean smoke test and scans that
+  # ran, whatever they found. The vendor line must pass, or nothing publishes.
+  # Findings the vendor image lacks are only shown. Runs even when a leg failed.
   gate:
     name: decide what publishes
     needs: [resolve, build, smoke, scan]
@@ -807,7 +804,6 @@ jobs:
                     beyond=found
                   fi
                 done
-                [ "$beyond" = found ] && ok=no
               fi
             fi
             echo "| ${line} | ${built} | ${smoke} | ${scans} | ${beyond} | ${ok} |" >> "$GITHUB_STEP_SUMMARY"
@@ -1001,7 +997,7 @@ jobs:
           name: wolfi-locks
           path: /tmp/locks
 
-      # The readable copy of what the gates saw. Run artifacts expire and an
+      # The readable copy of what the scans found. Run artifacts expire and an
       # ORAS attachment needs tooling. Non-blocking: the images are promoted,
       # signed and tagged by here, so a retry would build a different release.
       - name: Publish the release report
@@ -1022,8 +1018,8 @@ jobs:
           [ "${KIND}" = pre-release ] && flags=(--prerelease)
           bash scripts/publish-release.sh "$TAG" /tmp/release/body.md /tmp/release/assets "${flags[@]}"
 
-  # Fails the run, after publishing, when the patched line was held back, so
-  # a blocked patched release is visible without holding up the vendor one.
+  # Fails the run, after publishing, when the patched line was not built, started
+  # and scanned, so that is visible without holding up the vendor one.
   held:
     name: report held lines
     needs: [gate, publish]

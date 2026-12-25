@@ -6,7 +6,10 @@ against Tomcat, Netty, Spring, Jackson and others, most with fixes already relea
 project publishes each vendor release two ways so a user can choose between fidelity to the
 vendor and fewer known vulnerabilities.
 
-| Line | Tag | Contents | Gate |
+Findings never hold a release back. The scans report them, and a GitHub issue opens for those this
+project can fix. A failed build or a failed startup test does hold the image back.
+
+| Line | Tag | Contents | Opens an issue |
 |---|---|---|---|
 | vendor | `v<version>-<build>` | TP-Link's software exactly as shipped | fixable High or Critical in the Wolfi base |
 | patched | `v<version>-<build>-patched` | vendor, with vulnerable third-party jars swapped for fixed releases | every fixable High or Critical, minus reviewed exceptions |
@@ -28,14 +31,14 @@ line.
 
 The vendor line exists so there is always an image that matches what TP-Link ships. Findings in
 its bundled jars are counted on the release page, listed in full in the attached
-`release-report.md`, and never block the build, since only TP-Link can fix them in that line. Publishing them in full is also the point:
+`release-report.md`, and open no issue, since only TP-Link can fix them in that line. Publishing them in full is also the point:
 the list is a public record of what the vendor ships.
 
-The Wolfi base, with the entrypoint this project builds, is this project's own responsibility, so it still gates. Grype reads
+The Wolfi base, with the entrypoint this project builds, is this project's own responsibility, so its findings open issues. Grype reads
 `.grype-vendor.yaml`, which moves every `java-archive` match to the ignored list with a reason, and
-Trivy scans OS packages only. Both gates fail only on findings that have a fix. A base finding
-without a fix appears in the report and becomes a gate failure on the first scan after Wolfi
-ships a fixed package, since every build resolves the newest Wolfi packages before locking them.
+Trivy lists fixable findings for OS packages only. A base finding without a fix appears in the report.
+Once Wolfi ships a fixed package the re-scan opens an issue, and the next release picks the
+package up, since every build resolves the newest Wolfi packages before locking them.
 
 ## The patched line
 
@@ -59,11 +62,12 @@ versions, the patched build fails rather than guessing, and the vendor line stil
 list then needs regenerating with `scripts/jar-patch-line.sh`, which downloads each replacement,
 checks it against Maven Central's sha1 and prints the entry with its sha256.
 
-The gate fails on every fixable High or Critical except the reviewed exceptions in
-`.grype-ignore.yaml` and `.trivyignore.yaml`. Each exception states why no jar swap fixes it. The
+The weekly re-scan opens one issue per library with a fixable High or Critical finding, except the
+reviewed exceptions in `.grype-ignore.yaml` and `.trivyignore.yaml`. It scans the newest stable
+release, so an issue closes after a release with the fix, not when the fix is merged. Each exception states why no jar swap fixes it. The
 two scanners disagree on identifiers and sometimes on whether a fix exists, so each list is derived
-from a real report of its own scanner. A second check, `scripts/compare_findings.py`, fails the
-patched line if it has any finding the vendor image does not, unless the advisory is listed in
+from a real report of its own scanner. A second check, `scripts/compare_findings.py`, shows
+in the run summary whether the patched line has any finding the vendor image does not, unless the advisory is listed in
 `image/build/jar-patches/accepted-findings.txt` as a reviewed trade-off.
 
 That list is empty now. Add an entry only when every available version of a library has a finding

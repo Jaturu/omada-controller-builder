@@ -2,7 +2,7 @@
 """Fail when a swapped-jar image has a finding the vendor image does not.
 
 The -patched line exists to remove findings. A replacement jar that brings
-in an advisory of its own is a regression even when the gate's exception
+in an advisory of its own is worth knowing about even when the exception
 list or fix filter would let it through, so this compares the raw Grype
 reports for one platform, suppressed matches included. Advisories listed in
 the --accept file are reviewed trade-offs and do not count.

@@ -2,7 +2,8 @@ name: rescan
 
 # Re-scans the newest stable release and the reference images, rewrites
 # docs/security-status.md, the README table and badges, and files issues
-# for fixable High or Critical base findings. Never fails on a finding.
+# for fixable High or Critical findings in the base and the swapped jars.
+# Never fails on a finding.
 on:
   schedule:
     - cron: "17 9 * * 1"
@@ -77,6 +78,10 @@ jobs:
               --output json --file "grype.${line}.json"
             mv "grype.${line}.json" /tmp/rescan/
           done
+          # Trivy knows fixes Grype does not. Only the issues use it.
+          scripts/scan.sh trivy sbom --ignorefile .trivyignore.yaml --ignore-unfixed --format json \
+            --output trivy.patched.json "$(ls sbom-patched/*.json)"
+          mv trivy.patched.json /tmp/rescan/
 
       - name: Build and scan the reference images
         run: scripts/reference-images.sh /tmp/rescan
@@ -90,6 +95,7 @@ jobs:
           printf '%s\n' "$@" > /tmp/reference-args
           python3 scripts/rescan_status.py --image "$IMAGE" --tag "$TAG" --repo "$GITHUB_REPOSITORY" \
             --vendor /tmp/rescan/grype.vendor.json --patched /tmp/rescan/grype.patched.json "$@" \
+            --patched-trivy /tmp/rescan/trivy.patched.json \
             --output docs/security-status.md --badge-base docs/security-base.json \
             --badge-jars docs/security-jars.json --readme README.md --issues /tmp/issues.json
 
@@ -135,7 +141,7 @@ jobs:
           done
           exit 1
 
-      # One open issue per CVE, matched by title. At most ten new ones per run.
+      # One open issue per base CVE or swapped library, matched by title. At most ten new ones per run.
       - name: File and close issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
