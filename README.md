@@ -26,16 +26,16 @@ Security is the first priority. This project addresses it with:
 <!-- security-table:start -->
 | Image | Part | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
-| `omada-controller:v6.4.0.53-1` | Jars bundled by TP-Link | 34 | 67 | 41 | 2 |
-|  | Base: Wolfi, Java 21 (headless) | 0 | 3 | 3 | 1 |
+| `omada-controller:v6.4.0.53-2` | Jars bundled by TP-Link | 34 | 67 | 41 | 2 |
+|  | Base: Wolfi, Java 21 (headless) | 0 | 2 | 3 | 0 |
 |  | MongoDB 8.0: not checked by this scan, [see mongodb-wolfi](https://github.com/Jaturu/mongodb-wolfi/blob/main/docs/security-status.md#mongod-80) | - | - | - | - |
-| `omada-controller:v6.4.0.53-1-patched` | Jars, vulnerable ones swapped | 11 | 9 | 6 | 0 |
+| `omada-controller:v6.4.0.53-2-patched` | Jars, vulnerable ones swapped | 0 | 3 | 5 | 0 |
 | `ubuntu:24.04 + OpenJDK 21` | Base: Ubuntu 24.04, Java 21 (headless) | 0 | 1 | 51 | 6 |
 | `debian:12-slim + Temurin 21` | Base: Debian 12, Java 21 (Temurin JRE) | 3 | 26 | 61 | 11 |
 | `cgr.dev/chainguard/jre:latest` | **Base: Java (newest), full JRE** | **0** | **0** | **3** | **0** |
 | `mongo:8.0` | Base: MongoDB 8.0 image, mongod not checked | 0 | 8 | 55 | 7 |
 
-Known vulnerabilities for linux/amd64 found by Grype on 2026-12-28. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
+Known vulnerabilities for linux/amd64 found by Grype on 2026-12-29. Each CVE counts once. The other rows are stock bases that could stand in for part of this image. Re-scanned weekly and after every release. [Full findings](docs/security-status.md).
 <!-- security-table:end -->
 
 ## Quick start
